@@ -550,6 +550,11 @@
       let scrapChartInst = null;
       let toastTimer = null;
 
+      function toastServerMessage(msg, tone) {
+        // رسائل السيرفر بتيجي بنفس تنسيق البوت (*عريض*) — التطبيق بيعرضها نص عادي
+        showToast(String(msg || "").replace(/\*/g, ""), tone);
+      }
+
       function showToast(msg, tone) {
         const box = document.getElementById("toastBox");
         if (!box) return;
@@ -1518,6 +1523,7 @@
               : list.map(req => {
                   const statusStyle = req.status === "مقبول" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
                     : (req.status === "مرفوض" ? "bg-rose-500/10 text-rose-400 border-rose-500/25" : "bg-amber-500/10 text-amber-300 border-amber-500/25");
+                  const canEscalate = String(user.role || "").toLowerCase() === "admin" && req.leaveType !== "عارضة";
                   return `
                     <div class="surface-card rounded-3xl p-4 space-y-3">
                       <div class="flex items-start justify-between gap-2">
@@ -1533,10 +1539,18 @@
                       </div>
                       <p class="text-xs text-zinc-300 bg-zinc-950/90 rounded-xl px-3 py-2 border border-white/[0.05]">${escapeHtml(req.reason || "بدون سبب")}</p>
                       ${(req.status === "معلق" && user.isLeader) ? `
-                        <div class="grid grid-cols-2 gap-2">
-                          <button type="button" data-review-id="${escapeHtml(req.id)}" data-decision="مقبول" class="review-leave-btn py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs transition">قبول</button>
-                          <button type="button" data-review-id="${escapeHtml(req.id)}" data-decision="مرفوض" class="review-leave-btn py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold text-xs transition">رفض</button>
+                        <div class="space-y-2">
+                          <div class="grid grid-cols-2 gap-2">
+                            <button type="button" data-review-id="${escapeHtml(req.id)}" data-decision="مقبول" class="review-leave-btn py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs transition">قبول</button>
+                            <button type="button" data-review-id="${escapeHtml(req.id)}" data-decision="مرفوض" class="review-leave-btn py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold text-xs transition">رفض</button>
+                          </div>
+                          ${canEscalate ? `
+                            <button type="button" data-escalate-id="${escapeHtml(req.id)}" class="escalate-leave-btn w-full py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-white/[0.08] font-semibold text-[11px] transition">📤 تحويل للشفت ليدر</button>
+                          ` : ""}
                         </div>
+                      ` : ""}
+                      ${(req.status === "مقبول" && user.isLeader) ? `
+                        <button type="button" data-cancel-id="${escapeHtml(req.id)}" data-cancel-name="${escapeHtml(req.name)}" data-cancel-date="${escapeHtml(req.date)}" class="cancel-leave-btn w-full py-2 rounded-xl bg-zinc-900 hover:bg-rose-500/10 text-rose-300 border border-rose-500/20 font-semibold text-[11px] transition">🚫 إلغاء الإجازة</button>
                       ` : ""}
                     </div>
                   `;
@@ -1550,6 +1564,66 @@
         container.querySelectorAll(".lfilter-btn").forEach(btn => {
           btn.addEventListener("click", () => { state.leaveFilter = btn.getAttribute("data-lfilter"); render(); });
         });
+        container.querySelectorAll(".cancel-leave-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const reqId = btn.getAttribute("data-cancel-id");
+            const wName = btn.getAttribute("data-cancel-name") || "";
+            const wDate = btn.getAttribute("data-cancel-date") || "";
+
+            // تأكيد جوه الكارت (مش نافذة متصفح) عشان الإلغاء بيغيّر سجل مقبول
+            const strip = document.createElement("div");
+            strip.className = "space-y-2 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-2.5";
+            strip.innerHTML = `
+              <p class="text-[11px] text-rose-200 leading-relaxed text-center">تأكيد إلغاء إجازة <span class="font-bold">${escapeHtml(wName)}</span> بتاريخ <span class="num font-bold whitespace-nowrap" dir="ltr">${escapeHtml(wDate)}</span>؟<br><span class="text-rose-300/80">هتترجع «مرفوضة»، والرصيد هيرجع زي ما كان، والعامل هيتبلغ.</span></p>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" class="cancel-confirm-btn py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 font-bold text-[11px] transition">نعم، إلغاء الإجازة</button>
+                <button type="button" class="cancel-abort-btn py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-white/[0.08] font-semibold text-[11px] transition">تراجع</button>
+              </div>`;
+            btn.replaceWith(strip);
+
+            strip.querySelector(".cancel-abort-btn").addEventListener("click", () => render());
+            strip.querySelector(".cancel-confirm-btn").addEventListener("click", async () => {
+              const confirmBtn = strip.querySelector(".cancel-confirm-btn");
+              if (state.liveMode) {
+                confirmBtn.disabled = true;
+                try {
+                  const res = await postLiveAction({ webapp_action: "cancel_leave", reqId });
+                  if (res && res.ok) {
+                    const refreshed = await fetchLiveBootstrap();
+                    if (refreshed !== false) toastServerMessage(res.message || "تم إلغاء الإجازة", "warn");
+                  } else { showToast((res && res.message) || "خطأ", "error"); confirmBtn.disabled = false; }
+                } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); confirmBtn.disabled = false; }
+              } else {
+                const target = state.data.requests.find(r => r.id === reqId);
+                if (target) target.status = "مرفوض";
+                showToast("🚫 تم إلغاء الإجازة (معاينة)", "warn");
+                render();
+              }
+            });
+          });
+        });
+
+        container.querySelectorAll(".escalate-leave-btn").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const reqId = btn.getAttribute("data-escalate-id");
+            if (state.liveMode) {
+              btn.disabled = true;
+              try {
+                const res = await postLiveAction({ webapp_action: "escalate_leave", reqId });
+                if (res && res.ok) {
+                  const refreshed = await fetchLiveBootstrap();
+                  if (refreshed !== false) toastServerMessage(res.message || "تم تحويل الطلب للشفت ليدر", "success");
+                } else { showToast((res && res.message) || "خطأ", "error"); btn.disabled = false; }
+              } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); btn.disabled = false; }
+            } else {
+              const target = state.data.requests.find(r => r.id === reqId);
+              if (target) target.status = "بانتظار الشفت ليدر";
+              showToast("📤 تم تحويل الطلب للشفت ليدر (معاينة)", "success");
+              render();
+            }
+          });
+        });
+
         container.querySelectorAll(".review-leave-btn").forEach(btn => {
           btn.addEventListener("click", async () => {
             const reqId = btn.getAttribute("data-review-id");
@@ -1558,8 +1632,10 @@
               btn.disabled = true;
               try {
                 const res = await postLiveAction({ webapp_action: "review_leave", reqId, decision });
-                if (res && res.ok) { showToast(res.message || "تم التحديث", "success"); await fetchLiveBootstrap(); }
-                else { showToast((res && res.message) || "خطأ", "error"); btn.disabled = false; }
+                if (res && res.ok) {
+                  const refreshed = await fetchLiveBootstrap();
+                  if (refreshed !== false) toastServerMessage(res.message || "تم التحديث", res.status === "مرفوض" ? "warn" : "success");
+                } else { showToast((res && res.message) || "خطأ", "error"); btn.disabled = false; }
               } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); btn.disabled = false; }
             } else {
               const target = state.data.requests.find(r => r.id === reqId);
