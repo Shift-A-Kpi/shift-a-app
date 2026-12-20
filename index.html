@@ -386,8 +386,7 @@
           { code: "2670", name: "Belal Ahmed Hassan Mohamed", pos: "DB01", role: "User", hasTelegram: true, absCount: 1, compCount: 2, defCount: 1 },
           { code: "4293", name: "Ahmed Abdelbadea Hassan Mohamed Hassanin", pos: "KX01", role: "User", hasTelegram: true, absCount: 0, compCount: 1, defCount: 0 },
           { code: "3872", name: "Sami Ismail Amin Ismail Ebada", pos: "KItter", role: "User", hasTelegram: true, absCount: 0, compCount: 4, defCount: 0 },
-          { code: "2778", name: "Bahaa Mohamed Rashad Elsayed Mohamed", pos: "kx04", role: "User", hasTelegram: false, absCount: 2, compCount: 0, defCount: 2 },
-          { code: "123", name: "Test", pos: "Test", role: "User", hasTelegram: true, absCount: 0, compCount: 0, defCount: 0 }
+          { code: "2778", name: "Bahaa Mohamed Rashad Elsayed Mohamed", pos: "kx04", role: "User", hasTelegram: false, absCount: 2, compCount: 0, defCount: 2 }
         ],
         requests: [
           { id: "REQ-901245", code: "2670", name: "Belal Ahmed Hassan Mohamed", pos: "DB01", date: "2026-12-21", days: 1, status: "مقبول", reason: "إجازة اعتيادي", leaveType: "اعتيادي" },
@@ -585,14 +584,25 @@
         return { code: "2620", name: "Mohamed Ahmed Hassan Elsayed", role: "Admin", position: "T.L", isLeader: true, isManager: true };
       }
 
+      function getTelegramInitData() {
+        try {
+          const w = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+          return w && w.initData ? String(w.initData) : "";
+        } catch (e) { return ""; }
+      }
+
       async function fetchLiveBootstrap() {
         if (!state.apiUrl) { showToast("أدخل رابط Apps Script في الإعدادات أولاً.", "error"); return false; }
         state.loading = true;
         render();
         try {
           const qs = new URLSearchParams({ api: "bootstrap" });
+          const initData = getTelegramInitData();
+          if (initData) qs.set("init_data", initData);
           if (detectedTgUserId) qs.set("tg_id", detectedTgUserId);
           else { qs.set("code", state.loginCode); qs.set("phone", state.loginPhone); }
+          if (state.loginPhone) qs.set("phone", state.loginPhone);
+          if (state.loginCode) qs.set("code", state.loginCode);
           const resp = await fetch(state.apiUrl + "?" + qs.toString(), { method: "GET" });
           const json = await resp.json();
           const authOk = Boolean(json && json.ok && json.user && json.user.code);
@@ -642,6 +652,14 @@
             if (json.tomorrow) state.selectedCalDate = json.tomorrow;
             await fetchShiftCounts();
             showToast("تم التحديث المباشر من شيت جوجل", "success");
+            if (!state.sessionNoticeShown) {
+              state.sessionNoticeShown = true;
+              if (state.user && state.user.isTest) {
+                showToast("داخل بحساب تجريبي (مشرف) — مش حساب حقيقي.", "warn");
+              } else if (state.user && state.user.proven === false && (state.user.isLeader || state.user.isManager)) {
+                showToast("الصلاحيات الإدارية بتتفتح بس من داخل تيليجرام. دخلت كعامل.", "warn");
+              }
+            }
             return true;
           }
         } catch (err) {
@@ -657,7 +675,7 @@
       }
 
       async function postLiveAction(payload) {
-        const bodyObj = Object.assign({}, payload, { tg_id: detectedTgUserId, code: state.loginCode, phone: state.loginPhone });
+        const bodyObj = Object.assign({}, payload, { tg_id: detectedTgUserId, code: state.loginCode, phone: state.loginPhone, init_data: getTelegramInitData() });
         const resp = await fetch(state.apiUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -2192,8 +2210,8 @@
         const codeVal = document.getElementById("secureCodeInput").value.trim();
         const phoneVal = document.getElementById("securePhoneInput").value.trim();
         const errEl = document.getElementById("loginErrorMsg");
-        if (!codeVal || phoneVal.replace(/[^0-9]/g, "").length < 10) {
-          errEl.textContent = "أدخل كود العامل ورقم الموبايل الصحيح (11 رقم).";
+        if (!codeVal || !phoneVal.replace(/[^0-9]/g, "")) {
+          errEl.textContent = "أدخل كود العامل ورقم الموبايل.";
           errEl.classList.remove("hidden");
           return;
         }
