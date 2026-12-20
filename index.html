@@ -2043,14 +2043,19 @@
 
           ${kpi.length > 0 ? `
             <div class="surface-card rounded-3xl p-4 space-y-2">
-              <h3 class="text-xs font-bold text-white">سجل الأيام (${escapeHtml(info.periodLabel)})</h3>
+              <div class="grid grid-cols-[1.35fr_0.95fr_1.1fr_1.2fr] gap-1.5 max-[344px]:gap-1 items-center px-3 pb-1.5 border-b border-white/[0.06] text-[10px] font-semibold text-zinc-500">
+                <span class="min-w-0 leading-tight max-[344px]:text-[9px]">التاريخ</span>
+                <span class="min-w-0 leading-tight max-[344px]:text-[9px]">الإنتاج</span>
+                <span class="min-w-0 leading-tight max-[344px]:text-[9px]">متوسط LPCH</span>
+                <span class="min-w-0 leading-tight max-[344px]:text-[9px]">نسبة الإسكراب</span>
+              </div>
               <div class="space-y-1.5 max-h-56 overflow-y-auto">
                 ${kpi.slice().reverse().map(r => `
-                  <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-950/90 border border-white/[0.05] text-[11px] num">
-                    <span class="text-zinc-300 font-semibold">${escapeHtml(r.date)}</span>
-                    <span class="text-zinc-400">${formatNum(r.output)}</span>
-                    <span class="text-sky-400 font-bold">${formatNum(r.lpch)}</span>
-                    <span class="${parseLocNum(r.scrapPct) <= 0.10 ? "text-emerald-400" : "text-amber-400"} font-bold">${parseLocNum(r.scrapPct).toFixed(2)}%</span>
+                  <div class="grid grid-cols-[1.35fr_0.95fr_1.1fr_1.2fr] gap-1.5 max-[344px]:gap-1 items-center px-3 py-2 rounded-xl bg-zinc-950/90 border border-white/[0.05] text-[11px] num">
+                    <span class="min-w-0 text-zinc-300 font-semibold whitespace-nowrap max-[344px]:text-[10px]">${escapeHtml(r.date)}</span>
+                    <span class="min-w-0 text-zinc-400 whitespace-nowrap">${formatNum(r.output)}</span>
+                    <span class="min-w-0 text-sky-400 font-bold whitespace-nowrap">${formatNum(r.lpch)}</span>
+                    <span class="${parseLocNum(r.scrapPct) <= 0.10 ? "text-emerald-400" : "text-amber-400"} font-bold whitespace-nowrap min-w-0">${parseLocNum(r.scrapPct).toFixed(2)}%</span>
                   </div>
                 `).join("")}
               </div>
