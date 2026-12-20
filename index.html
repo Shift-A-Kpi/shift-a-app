@@ -975,13 +975,16 @@
         const cur = (sd && sd.currentWeek && sd.currentWeek.shift) ? String(sd.currentWeek.shift) : "";
         const weekRange = getFactoryWeekRange(getTodayDateStr());
         const canEdit = Boolean(getCurrentUser().isLeader);
+        const isOverride = Boolean(sd && sd.currentWeek && sd.currentWeek.override);
         const statusLine = !state.liveMode
           ? `<p class="text-[11px] text-zinc-500">وضع المعاينة — مفيش اتصال بالشيت، فمفيش وردية أسبوع مقروءة.</p>`
           : (!sd
-            ? `<p class="text-[11px] text-zinc-400">مش قادر أقرأ وردية الأسبوع من الشيت دلوقتي — حدّدها من هنا وهتتحفظ على طول.</p>`
+            ? `<p class="text-[11px] text-zinc-400">مش قادر أقرأ وردية الأسبوع من الشيت دلوقتي — جرّب تحديث الصفحة.</p>`
             : (cur
-              ? `<p class="text-[11px] text-zinc-400">وردية الأسبوع الحالي: <span class="num font-bold text-sky-300">${escapeHtml(cur)}</span> — مطبقة على كل العمال، وتقدر تغيّرها في أي وقت.</p>`
-              : `<p class="text-[11px] font-semibold text-amber-300">أسبوع جديد بدأ — اختار وردية الأسبوع مرة واحدة وهتتطبق على كل العمال.</p>`));
+              ? (isOverride
+                ? `<p class="text-[11px] text-zinc-400">وردية الأسبوع الحالي: <span class="num font-bold text-amber-300">${escapeHtml(cur)}</span> — <span class="font-semibold text-amber-300">مثبتة يدوي للأسبوع ده</span> (استثناء عن الدورة).</p>`
+                : `<p class="text-[11px] text-zinc-400">وردية الأسبوع الحالي: <span class="num font-bold text-sky-300">${escapeHtml(cur)}</span> — <span class="font-semibold text-sky-300">ماشية على الدورة</span> (1st ← 2nd ← 3rd كل 3 أسابيع) من غير أي تدخل.</p>`)
+              : `<p class="text-[11px] font-semibold text-amber-300">مفيش وردية متسجلة للأسبوع ده — اختارها من الأزرار تحت.</p>`));
         const chips = ["1st", "2nd", "3rd"].map(s => `
           <button type="button" data-setweek="${s}" class="set-week-btn py-2.5 rounded-xl border text-xs font-extrabold num transition ${cur === s ? "bg-sky-500 border-sky-400 text-zinc-950" : "bg-zinc-950 border-white/[0.08] text-zinc-300 hover:border-white/20"}">${s}</button>
         `).join("");
@@ -995,12 +998,33 @@
               <span class="num text-[10px] text-zinc-500 shrink-0">${escapeHtml(weekRange.startDate)} ← ${escapeHtml(weekRange.endDate)}</span>
             </div>
             ${statusLine}
+            ${(canEdit && sd && !isOverride) ? `<p class="text-[10px] text-zinc-500">الأزرار دي لتثبيت وردية أسبوع مش ماشي على الدورة.</p>` : ""}
             ${canEdit ? `<div class="grid grid-cols-3 gap-2">${chips}</div>` : ""}
+            ${(canEdit && state.liveMode && isOverride) ? `<button type="button" id="clearWeekShiftBtn" class="w-full py-2 rounded-xl bg-zinc-950 border border-white/[0.08] text-[11px] font-bold text-zinc-400 hover:text-zinc-200 transition">رجّع الأسبوع للدورة</button>` : ""}
           </div>
         `;
       }
 
       function bindShiftWeekControl(container) {
+        const clearBtn = container.querySelector("#clearWeekShiftBtn");
+        if (clearBtn) {
+          clearBtn.addEventListener("click", async () => {
+            clearBtn.disabled = true;
+            try {
+              const res = await postLiveAction({ webapp_action: "shift_week_set", shift: "auto" });
+              if (res && res.ok) {
+                showToast(res.message || "رجّعنا الأسبوع للدورة", "success");
+                await fetchLiveBootstrap();
+              } else {
+                showToast((res && res.message) || "تعذر الرجوع للدورة", "error");
+                clearBtn.disabled = false;
+              }
+            } catch (e) {
+              showToast("تعذر الاتصال بالخادم", "error");
+              clearBtn.disabled = false;
+            }
+          });
+        }
         container.querySelectorAll(".set-week-btn").forEach(btn => {
           btn.addEventListener("click", async () => {
             const shift = btn.getAttribute("data-setweek");
