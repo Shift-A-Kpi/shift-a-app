@@ -269,6 +269,56 @@
       </div>
     </div>
 
+    <!-- Add Employee Modal (Leader Only) -->
+    <div id="addEmpModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+      <div class="w-full max-w-md rounded-3xl bg-[#12141a] border border-white/[0.1] p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="user-plus" class="w-4 h-4 text-sky-400"></i>
+            <h2 class="text-sm font-bold text-white">إضافة عامل جديد للشفت</h2>
+          </div>
+          <button id="closeAddEmpBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <form id="addEmpForm" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="newEmpCode" class="block text-[11px] font-semibold text-zinc-400 mb-1">كود العامل</label>
+              <input id="newEmpCode" type="text" required placeholder="مثال: 2890" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label for="newEmpPos" class="block text-[11px] font-semibold text-zinc-400 mb-1">البوزيشن / المكنة</label>
+              <input id="newEmpPos" type="text" required placeholder="مثال: DB01 أو COVER" class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+          <div>
+            <label for="newEmpName" class="block text-[11px] font-semibold text-zinc-400 mb-1">الاسم بالكامل</label>
+            <input id="newEmpName" type="text" required placeholder="اسم العامل" class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2">
+              <label for="newEmpPhone" class="block text-[11px] font-semibold text-zinc-400 mb-1">رقم الموبايل</label>
+              <input id="newEmpPhone" type="tel" dir="ltr" required placeholder="01xxxxxxxxx" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label for="newEmpBal" class="block text-[11px] font-semibold text-zinc-400 mb-1">الرصيد</label>
+              <input id="newEmpBal" type="number" value="12" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+          <div>
+            <label for="newEmpRole" class="block text-[11px] font-semibold text-zinc-400 mb-1">الصلاحية</label>
+            <select id="newEmpRole" class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white">
+              <option value="User">User (عامل)</option>
+              <option value="Supervisor">Supervisor (مشرف)</option>
+              <option value="ShiftLeader">ShiftLeader (شفت ليدر)</option>
+            </select>
+          </div>
+          <button id="saveNewEmpBtn" type="submit" class="w-full py-3 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-extrabold text-xs transition">حفظ وإضافة للشيت</button>
+        </form>
+      </div>
+    </div>
+
     <!-- Worker Profile Sheet -->
     <div id="workerProfileModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-2.5">
       <div class="w-full max-w-md max-h-[86vh] flex flex-col rounded-3xl bg-[#12141a] border border-white/[0.1] shadow-2xl overflow-hidden">
@@ -436,6 +486,11 @@
         quickLogType: "absence",
         mgrLeaveType: "اعتيادي",
         workerLeaveType: "اعتيادي",
+        workerLeaveDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+        kpiQueryMode: "recent",
+        kpiSelectedWeek: "",
+        kpiSelectedMonth: "",
+        msgTargetMode: "worker",
         empSearch: "",
         dirSearch: "",
         loading: false,
@@ -531,6 +586,7 @@
               tomorrowLeaves: json.tomorrowLeaves || [],
               calendarLeaves: json.calendarLeaves || [],
               blockedDates: json.blockedDates || [],
+              dayLoad: json.dayLoad || {},
               coverCount: json.coverCount || 0,
               redFlags: json.redFlags || { absences: [], compliance: [], defects: [] },
               myRecord: json.myRecord || { absences: [], compliance: [], defects: [] }
@@ -556,6 +612,110 @@
           body: JSON.stringify(bodyObj)
         });
         return await resp.json();
+      }
+
+      function getDayCrowdingInfo(dateStr) {
+        const b = (state.data.blockedDates || []).find(x => x.date === dateStr);
+        if (b) {
+          return {
+            level: "blocked",
+            label: "يوم مقفول (كومبليت)",
+            detail: b.reason || "مقفول من الإدارة",
+            approved: 0, pending: 0, samePos: 0, total: 99
+          };
+        }
+        let load = (state.data.dayLoad && state.data.dayLoad[dateStr]) ? state.data.dayLoad[dateStr] : null;
+        if (!load) {
+          const matching = (state.data.requests || []).filter(r => r.date === dateStr && (r.status === "مقبول" || r.status === "معلق"));
+          const u = getCurrentUser();
+          let app = 0, pend = 0, sp = 0;
+          matching.forEach(r => {
+            if (r.status === "مقبول") app++; else pend++;
+            if (u.position && r.pos && r.pos.toLowerCase() === u.position.toLowerCase() && String(r.code) !== String(u.code)) sp++;
+          });
+          load = { approved: app, pending: pend, samePos: sp };
+        }
+        const total = (load.approved || 0) + (load.pending || 0);
+        if (total >= 5 || (load.samePos || 0) >= 1) {
+          return {
+            level: "crowded",
+            label: "يوم مزدحم",
+            detail: `${load.approved} مقبول • ${load.pending} معلق` + ((load.samePos || 0) > 0 ? ` • ${load.samePos} على نفس البوزيشن` : ""),
+            approved: load.approved || 0, pending: load.pending || 0, samePos: load.samePos || 0, total
+          };
+        }
+        if (total >= 2) {
+          return {
+            level: "moderate",
+            label: "ازدحام متوسط",
+            detail: `${load.approved} مقبول • ${load.pending} معلق`,
+            approved: load.approved || 0, pending: load.pending || 0, samePos: load.samePos || 0, total
+          };
+        }
+        return {
+          level: "open",
+          label: "يوم متاح",
+          detail: total === 0 ? "لا توجد إجازات مسجلة في هذا اليوم" : `${total} إجازة فقط في هذا اليوم`,
+          approved: load.approved || 0, pending: load.pending || 0, samePos: load.samePos || 0, total
+        };
+      }
+
+      function getFilteredKpiData() {
+        const all = state.data.kpi || [];
+        const weeks = Array.from(new Set(all.map(r => r.week).filter(Boolean))).reverse();
+        const months = Array.from(new Set(all.map(r => String(r.date || "").slice(0, 7)).filter(m => m.length === 7))).reverse();
+        if (!state.kpiSelectedWeek && weeks.length) state.kpiSelectedWeek = weeks[0];
+        if (!state.kpiSelectedMonth && months.length) state.kpiSelectedMonth = months[0];
+
+        let rows = all;
+        let periodLabel = "آخر 7 أيام";
+        if (state.kpiQueryMode === "recent") {
+          rows = all.slice(-7);
+          periodLabel = `آخر ${rows.length} أيام مسجلة`;
+        } else if (state.kpiQueryMode === "week") {
+          rows = all.filter(r => r.week === state.kpiSelectedWeek);
+          periodLabel = `أسبوع ${state.kpiSelectedWeek || "-"}`;
+        } else if (state.kpiQueryMode === "month") {
+          rows = all.filter(r => String(r.date || "").startsWith(state.kpiSelectedMonth));
+          periodLabel = `شهر ${state.kpiSelectedMonth || "-"}`;
+        }
+        const totalOut = rows.reduce((s, r) => s + parseLocNum(r.output), 0);
+        const avgLpch = rows.length ? Math.round(rows.reduce((s, r) => s + parseLocNum(r.lpch), 0) / rows.length) : 0;
+        const totalScrapKg = rows.reduce((s, r) => s + parseLocNum(r.scrapKg), 0);
+        const avgScrap = rows.length ? (rows.reduce((s, r) => s + parseLocNum(r.scrapPct), 0) / rows.length).toFixed(2) : "0.00";
+        return { rows, weeks, months, periodLabel, totalOut, avgLpch, totalScrapKg: totalScrapKg.toFixed(1), avgScrap };
+      }
+
+      function buildKpiFilterHtml(info) {
+        return `
+          <div class="surface-card rounded-3xl p-3 space-y-2.5">
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-zinc-950 border border-white/[0.06]">
+              <button type="button" data-kpimode="recent" class="kpi-mode-btn py-2 rounded-xl text-[11px] font-bold transition ${state.kpiQueryMode === "recent" ? "bg-sky-500 text-zinc-950" : "text-zinc-400 hover:text-zinc-200"}">آخر أسبوع</button>
+              <button type="button" data-kpimode="week" class="kpi-mode-btn py-2 rounded-xl text-[11px] font-bold transition ${state.kpiQueryMode === "week" ? "bg-sky-500 text-zinc-950" : "text-zinc-400 hover:text-zinc-200"}">تارجت الأسبوع</button>
+              <button type="button" data-kpimode="month" class="kpi-mode-btn py-2 rounded-xl text-[11px] font-bold transition ${state.kpiQueryMode === "month" ? "bg-sky-500 text-zinc-950" : "text-zinc-400 hover:text-zinc-200"}">تارجت الشهر</button>
+            </div>
+            ${state.kpiQueryMode === "week" ? `
+              <select id="kpiWeekFilterSelect" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-sky-300 font-bold">
+                ${info.weeks.length ? info.weeks.map(w => `<option value="${escapeHtml(w)}" ${w === state.kpiSelectedWeek ? "selected" : ""}>${escapeHtml(w)}</option>`).join("") : `<option value="">لا توجد أسابيع مسجلة</option>`}
+              </select>
+            ` : ""}
+            ${state.kpiQueryMode === "month" ? `
+              <select id="kpiMonthFilterSelect" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-sky-300 font-bold">
+                ${info.months.length ? info.months.map(m => `<option value="${escapeHtml(m)}" ${m === state.kpiSelectedMonth ? "selected" : ""}>شهر ${escapeHtml(m)}</option>`).join("") : `<option value="">لا توجد شهور مسجلة</option>`}
+              </select>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      function bindKpiFilterEvents(container) {
+        container.querySelectorAll(".kpi-mode-btn").forEach(b => {
+          b.addEventListener("click", () => { state.kpiQueryMode = b.getAttribute("data-kpimode"); render(); });
+        });
+        const wSel = document.getElementById("kpiWeekFilterSelect");
+        if (wSel) wSel.addEventListener("change", (ev) => { state.kpiSelectedWeek = ev.target.value; render(); });
+        const mSel = document.getElementById("kpiMonthFilterSelect");
+        if (mSel) mSel.addEventListener("change", (ev) => { state.kpiSelectedMonth = ev.target.value; render(); });
       }
 
       async function openWorkerProfile(targetCode) {
@@ -610,7 +770,23 @@
           </div>
         `;
 
+        const curUser = getCurrentUser();
+        const balVal = (profileData.worker && profileData.worker.balance !== null && profileData.worker.balance !== undefined) ? profileData.worker.balance : null;
+        const leaderBalCard = (curUser.isLeader && balVal !== null) ? `
+          <div class="rounded-2xl bg-sky-500/10 border border-sky-500/25 p-3 flex items-center justify-between gap-2">
+            <div>
+              <p class="text-[10px] text-sky-300 font-semibold">رصيد الإجازات (للقيادة فقط)</p>
+              <p class="num text-base font-bold text-white mt-0.5">${balVal} يوم</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="wpBalInput" type="number" step="0.5" value="${balVal}" class="num w-16 rounded-xl bg-zinc-950 border border-white/[0.12] px-2 py-1.5 text-xs text-white text-center" />
+              <button id="wpSaveBalBtn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-[11px] font-extrabold transition">حفظ</button>
+            </div>
+          </div>
+        ` : "";
+
         wpBody.innerHTML = `
+          ${leaderBalCard}
           <div class="grid grid-cols-4 gap-2 text-center">
             <div class="p-2.5 rounded-2xl bg-zinc-950 border border-white/[0.06]">
               <p class="text-[10px] text-zinc-500">إجازات</p>
@@ -634,6 +810,23 @@
           ${renderList("الكومبلاينس", profileData.compliance, "لا توجد مخالفات")}
           ${renderList("دفكتات الجودة", profileData.defects, "لا توجد دفكتات")}
         `;
+        const saveBalBtn = document.getElementById("wpSaveBalBtn");
+        if (saveBalBtn) {
+          saveBalBtn.addEventListener("click", async () => {
+            const nb = document.getElementById("wpBalInput").value;
+            saveBalBtn.disabled = true;
+            if (state.liveMode) {
+              try {
+                const res = await postLiveAction({ webapp_action: "update_balance", targetCode: targetCode, newBalance: nb });
+                if (res && res.ok) { showToast(res.message, "success"); openWorkerProfile(targetCode); }
+                else { showToast((res && res.message) || "خطأ", "error"); saveBalBtn.disabled = false; }
+              } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); saveBalBtn.disabled = false; }
+            } else {
+              showToast("تم تحديث الرصيد (معاينة) إلى " + nb + " يوم", "success");
+              saveBalBtn.disabled = false;
+            }
+          });
+        }
       }
 
       function renderHeaderAndNav() {
@@ -716,25 +909,24 @@
       }
 
       function renderLeaderHome(container) {
-        const kpi = state.data.kpi || [];
-        const avgLpch = kpi.length ? Math.round(kpi.reduce((s, r) => s + parseLocNum(r.lpch), 0) / kpi.length) : 0;
-        const totalOut = kpi.reduce((s, r) => s + parseLocNum(r.output), 0);
-        const avgScrap = kpi.length ? (kpi.reduce((s, r) => s + parseLocNum(r.scrapPct), 0) / kpi.length).toFixed(2) : "0.00";
+        const info = getFilteredKpiData();
+        const kpi = info.rows;
         const pendingCount = state.data.requests.filter(r => r.status === "معلق").length;
-        const latestWeek = kpi.length ? (kpi[kpi.length - 1].week || "WK:51") : "WK:51";
         const latestDay = kpi.length ? kpi[kpi.length - 1] : null;
 
         container.innerHTML = `
+          ${buildKpiFilterHtml(info)}
+
           <!-- Hero Performance Summary -->
           <div class="surface-card rounded-3xl p-4 relative overflow-hidden">
             <div class="absolute -top-12 -left-12 w-36 h-36 rounded-full bg-sky-500/10 blur-2xl pointer-events-none"></div>
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-semibold text-zinc-400">متوسط أداء المكن (LPCH)</span>
-              <span class="num text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-900 border border-white/[0.08] text-sky-400">${escapeHtml(latestWeek)}</span>
+              <span class="text-[11px] font-semibold text-zinc-400">متوسط LPCH (${escapeHtml(info.periodLabel)})</span>
+              <span class="num text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-900 border border-white/[0.08] text-sky-400">${kpi.length} أيام</span>
             </div>
             <div class="flex items-baseline justify-between mt-2">
-              <p class="num text-4xl font-bold text-white">${formatNum(avgLpch)}</p>
-              <button type="button" id="openKpiModalBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-[11px] font-bold transition">
+              <p class="num text-4xl font-bold text-white">${formatNum(info.avgLpch)}</p>
+              <button type="button" id="openKpiModalBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-[11px] font-extrabold transition">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 <span>تسجيل KPI</span>
               </button>
@@ -742,11 +934,11 @@
             <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/[0.06]">
               <div>
                 <p class="text-[10px] text-zinc-500">إجمالي Output</p>
-                <p class="num text-sm font-bold text-zinc-100 mt-0.5">${formatNum(totalOut)}</p>
+                <p class="num text-sm font-bold text-zinc-100 mt-0.5">${formatNum(info.totalOut)}</p>
               </div>
               <div>
-                <p class="text-[10px] text-zinc-500">متوسط الإسكراب</p>
-                <p class="num text-sm font-bold ${Number(avgScrap) <= 0.10 ? "text-emerald-400" : "text-amber-400"} mt-0.5">${avgScrap}%</p>
+                <p class="text-[10px] text-zinc-500">إسكراب (${info.totalScrapKg} كجم)</p>
+                <p class="num text-sm font-bold ${Number(info.avgScrap) <= 0.10 ? "text-emerald-400" : "text-amber-400"} mt-0.5">${info.avgScrap}%</p>
               </div>
               <button type="button" id="goPendingCard" class="text-right group">
                 <p class="text-[10px] text-zinc-500 group-hover:text-zinc-300 transition">طلبات معلقة</p>
@@ -759,8 +951,8 @@
           <div class="surface-card rounded-3xl p-4">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <h2 class="text-xs font-bold text-white">أداء المكن اليومي (LPCH)</h2>
-                <p class="text-[10px] text-zinc-500 mt-0.5">آخر ${kpi.length} أيام مسجلة ${latestDay ? "• آخر يوم: " + formatNum(latestDay.lpch) : ""}</p>
+                <h2 class="text-xs font-bold text-white">أداء المكن (LPCH) — ${escapeHtml(info.periodLabel)}</h2>
+                <p class="text-[10px] text-zinc-500 mt-0.5">${kpi.length} أيام مسجلة ${latestDay ? "• آخر يوم: " + formatNum(latestDay.lpch) : ""}</p>
               </div>
               <i data-lucide="activity" class="w-4 h-4 text-sky-400"></i>
             </div>
@@ -771,13 +963,33 @@
           <div class="surface-card rounded-3xl p-4">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <h2 class="text-xs font-bold text-white">نسبة الإسكراب اليومية</h2>
+                <h2 class="text-xs font-bold text-white">نسبة الإسكراب — ${escapeHtml(info.periodLabel)}</h2>
                 <p class="text-[10px] text-zinc-500 mt-0.5">الحد المستهدف ≤ 0.10%</p>
               </div>
               <i data-lucide="percent" class="w-4 h-4 text-amber-400"></i>
             </div>
             <div class="relative h-40"><canvas id="scrapChart"></canvas></div>
           </div>
+
+          <!-- Daily KPI Breakdown for selected period -->
+          ${kpi.length > 0 ? `
+            <div class="surface-card rounded-3xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h2 class="text-xs font-bold text-white">تفاصيل أيام ${escapeHtml(info.periodLabel)}</h2>
+                <span class="num text-[10px] text-zinc-500">${kpi.length} سجل</span>
+              </div>
+              <div class="space-y-1.5 max-h-56 overflow-y-auto">
+                ${kpi.slice().reverse().map(r => `
+                  <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-950/90 border border-white/[0.05] text-[11px] num">
+                    <span class="text-zinc-300 font-semibold">${escapeHtml(r.date)}</span>
+                    <span class="text-zinc-400">${formatNum(r.output)}</span>
+                    <span class="text-sky-400 font-bold">${formatNum(r.lpch)}</span>
+                    <span class="${parseLocNum(r.scrapPct) <= 0.10 ? "text-emerald-400" : "text-amber-400"} font-bold">${parseLocNum(r.scrapPct).toFixed(2)}%</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
 
           <!-- Tomorrow Coverage -->
           <div class="surface-card rounded-3xl p-4 space-y-3">
@@ -805,6 +1017,7 @@
           </div>
         `;
 
+        bindKpiFilterEvents(container);
         document.getElementById("goPendingCard").addEventListener("click", () => {
           state.activeTab = "leaves";
           state.leavesSubTab = "requests";
@@ -818,30 +1031,26 @@
       }
 
       function mountCharts(kpi) {
-        destroyCharts();
-        if (typeof Chart === "undefined") return;
         const labels = kpi.map(r => String(r.date || "").slice(5));
-
         const lpchCanvas = document.getElementById("lpchChart");
-        if (lpchCanvas) {
+        if (lpchCanvas && window.Chart) {
           const ctx = lpchCanvas.getContext("2d");
           const grad = ctx.createLinearGradient(0, 0, 0, 190);
-          grad.addColorStop(0, "rgba(56, 189, 248, 0.28)");
+          grad.addColorStop(0, "rgba(56, 189, 248, 0.34)");
           grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
           lpchChartInst = new Chart(ctx, {
             type: "line",
             data: {
-              labels: labels,
+              labels,
               datasets: [{
                 label: "LPCH",
                 data: kpi.map(r => parseLocNum(r.lpch)),
                 borderColor: "#38bdf8",
-                borderWidth: 2.5,
                 backgroundColor: grad,
+                borderWidth: 2.5,
                 fill: true,
-                tension: 0.38,
-                pointRadius: 4,
-                pointHoverRadius: 6,
+                tension: 0.4,
+                pointRadius: 3.5,
                 pointBackgroundColor: "#09090b",
                 pointBorderColor: "#38bdf8",
                 pointBorderWidth: 2
@@ -852,33 +1061,30 @@
               maintainAspectRatio: false,
               plugins: { legend: { display: false } },
               scales: {
-                x: { ticks: { color: "#71717a", font: { size: 10, family: "Inter" } }, grid: { display: false }, border: { display: false } },
-                y: { ticks: { color: "#71717a", font: { size: 10, family: "Inter" } }, grid: { color: "rgba(255,255,255,0.05)" }, border: { display: false } }
+                y: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#71717a", font: { size: 10 } } },
+                x: { grid: { display: false }, ticks: { color: "#a1a1aa", font: { size: 10 } } }
               }
             }
           });
         }
-
         const scrapCanvas = document.getElementById("scrapChart");
-        if (scrapCanvas) {
+        if (scrapCanvas && window.Chart) {
           const ctx2 = scrapCanvas.getContext("2d");
           const grad2 = ctx2.createLinearGradient(0, 0, 0, 160);
-          grad2.addColorStop(0, "rgba(251, 191, 36, 0.22)");
+          grad2.addColorStop(0, "rgba(251, 191, 36, 0.28)");
           grad2.addColorStop(1, "rgba(251, 191, 36, 0.0)");
-          const scrapVals = kpi.map(r => parseLocNum(r.scrapPct));
-          const maxScrap = Math.max(0.16, ...scrapVals.map(v => v * 1.25));
           scrapChartInst = new Chart(ctx2, {
             type: "line",
             data: {
-              labels: labels,
+              labels,
               datasets: [{
                 label: "Scrap %",
-                data: scrapVals,
+                data: kpi.map(r => parseLocNum(r.scrapPct)),
                 borderColor: "#fbbf24",
-                borderWidth: 2,
                 backgroundColor: grad2,
+                borderWidth: 2.5,
                 fill: true,
-                tension: 0.38,
+                tension: 0.4,
                 pointRadius: 3.5,
                 pointBackgroundColor: "#09090b",
                 pointBorderColor: "#fbbf24",
@@ -890,14 +1096,8 @@
               maintainAspectRatio: false,
               plugins: { legend: { display: false } },
               scales: {
-                x: { ticks: { color: "#71717a", font: { size: 10, family: "Inter" } }, grid: { display: false }, border: { display: false } },
-                y: {
-                  beginAtZero: true,
-                  suggestedMax: Number(maxScrap.toFixed(2)),
-                  ticks: { color: "#71717a", font: { size: 10, family: "Inter" }, callback: v => Number(v).toFixed(2) + "%" },
-                  grid: { color: "rgba(255,255,255,0.05)" },
-                  border: { display: false }
-                }
+                y: { beginAtZero: true, grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#71717a", font: { size: 10 }, callback: v => Number(v).toFixed(2) + "%" } },
+                x: { grid: { display: false }, ticks: { color: "#a1a1aa", font: { size: 10 } } }
               }
             }
           });
@@ -1035,7 +1235,11 @@
                       <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                           <p class="text-xs font-bold text-white truncate">${escapeHtml(req.name)}</p>
-                          <p class="text-[11px] text-zinc-400 mt-0.5"><span class="num text-sky-400 font-semibold">${escapeHtml(req.code)}</span> • ${escapeHtml(req.leaveType)} • <span class="num">${escapeHtml(req.date)}</span></p>
+                          <p class="text-[11px] text-zinc-400 mt-0.5 flex flex-wrap items-center gap-1.5"><span class="num text-sky-400 font-semibold">${escapeHtml(req.code)}</span> • ${escapeHtml(req.leaveType)} • <span class="num">${escapeHtml(req.date)}</span> ${(() => {
+                            const ci = getDayCrowdingInfo(req.date);
+                            const cls = ci.level === "blocked" ? "bg-rose-500/20 text-rose-300 border-rose-500/30" : (ci.level === "crowded" ? "bg-rose-500/15 text-rose-400 border-rose-500/25" : (ci.level === "moderate" ? "bg-amber-500/15 text-amber-300 border-amber-500/25" : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"));
+                            return `<span class="num text-[9px] font-bold px-1.5 py-0.5 rounded-md border ${cls}">${ci.level === "blocked" ? "مقفول" : (ci.label + " (" + ci.total + ")")}</span>`;
+                          })()}</p>
                         </div>
                         <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full border shrink-0 ${statusStyle}">${escapeHtml(req.status)}</span>
                       </div>
@@ -1087,6 +1291,7 @@
           { id: "defect", icon: "wrench", label: "دفكت" }
         ];
         if (user.isLeader) types.push({ id: "leave", icon: "calendar-check", label: "إجازة" });
+        types.push({ id: "message", icon: "send", label: "رسالة" });
 
         const q = state.empSearch.trim().toLowerCase();
         const filteredEmps = state.data.employees.filter(e =>
@@ -1100,7 +1305,7 @@
               <p class="text-[11px] text-zinc-500 mt-0.5">يُحفظ في الشيت مع إشعار فوري للعامل وإنذار السنة عند ≥ 2</p>
             </div>
 
-            <div class="grid ${types.length === 4 ? "grid-cols-4" : "grid-cols-3"} gap-1.5">
+            <div class="grid ${types.length === 5 ? "grid-cols-5" : "grid-cols-4"} gap-1.5">
               ${types.map(t => {
                 const active = state.quickLogType === t.id;
                 return `
@@ -1112,6 +1317,28 @@
               }).join("")}
             </div>
 
+            ${state.quickLogType === "message" ? `
+              <form id="tgBroadcastForm" class="space-y-3">
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" data-mt="worker" class="mt-btn py-2 rounded-xl border text-[11px] font-bold transition ${state.msgTargetMode === "worker" ? "bg-sky-500 border-sky-400 text-zinc-950" : "bg-zinc-950 border-white/[0.06] text-zinc-400"}">عامل محدد</button>
+                  <button type="button" data-mt="all" class="mt-btn py-2 rounded-xl border text-[11px] font-bold transition ${state.msgTargetMode === "all" ? "bg-sky-500 border-sky-400 text-zinc-950" : "bg-zinc-950 border-white/[0.06] text-zinc-400"}">كل الفريق</button>
+                  <button type="button" data-mt="leaders" class="mt-btn py-2 rounded-xl border text-[11px] font-bold transition ${state.msgTargetMode === "leaders" ? "bg-sky-500 border-sky-400 text-zinc-950" : "bg-zinc-950 border-white/[0.06] text-zinc-400"}">القيادة</button>
+                </div>
+                ${state.msgTargetMode === "worker" ? `
+                  <div>
+                    <label for="msgEmpSelect" class="block text-[11px] font-semibold text-zinc-400 mb-1">اختر العامل (مربوط تيليجرام)</label>
+                    <select id="msgEmpSelect" required class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white">
+                      ${state.data.employees.map(e => `<option value="${escapeHtml(e.code)}">${escapeHtml(e.code)} — ${escapeHtml(e.name)} ${e.hasTelegram ? "✓" : "(غير مربوط)"}</option>`).join("")}
+                    </select>
+                  </div>
+                ` : ""}
+                <div>
+                  <label for="tgMsgText" class="block text-[11px] font-semibold text-zinc-400 mb-1">نص الرسالة (تُرسل عبر تيليجرام مجاناً)</label>
+                  <textarea id="tgMsgText" rows="3" required placeholder="اكتب التنبيه أو الرسالة هنا..." class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-sky-500/60"></textarea>
+                </div>
+                <button id="sendTgMsgBtn" type="submit" class="w-full py-3 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 font-extrabold text-xs transition">إرسال عبر تيليجرام</button>
+              </form>
+            ` : `
             <form id="quickLogForm" class="space-y-3">
               <div>
                 <label for="empSearchInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">بحث عن العامل</label>
@@ -1149,8 +1376,36 @@
                 ${state.quickLogType === "leave" ? "تسجيل الإجازة" : "حفظ وإرسال الإشعار"}
               </button>
             </form>
+            `}
           </div>
         `;
+
+        container.querySelectorAll(".mt-btn").forEach(b => {
+          b.addEventListener("click", () => { state.msgTargetMode = b.getAttribute("data-mt"); render(); });
+        });
+        const tgForm = document.getElementById("tgBroadcastForm");
+        if (tgForm) {
+          tgForm.addEventListener("submit", async (ev) => {
+            ev.preventDefault();
+            const txt = document.getElementById("tgMsgText").value.trim();
+            const sel = document.getElementById("msgEmpSelect");
+            const tCode = sel ? sel.value : "";
+            const btn = document.getElementById("sendTgMsgBtn");
+            btn.disabled = true;
+            if (state.liveMode) {
+              try {
+                const res = await postLiveAction({ webapp_action: "send_telegram_message", targetMode: state.msgTargetMode, targetCode: tCode, message: txt });
+                if (res && res.ok) { showToast(res.message, "success"); document.getElementById("tgMsgText").value = ""; }
+                else showToast((res && res.message) || "تعذر الإرسال", "error");
+              } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); }
+              finally { btn.disabled = false; }
+            } else {
+              showToast("تم إرسال الرسالة (معاينة)", "success");
+              document.getElementById("tgMsgText").value = "";
+              btn.disabled = false;
+            }
+          });
+        }
 
         container.querySelectorAll(".qtype-btn").forEach(btn => {
           btn.addEventListener("click", () => { state.quickLogType = btn.getAttribute("data-qtype"); render(); });
@@ -1158,7 +1413,8 @@
         container.querySelectorAll(".mlt-btn").forEach(btn => {
           btn.addEventListener("click", () => { state.mgrLeaveType = btn.getAttribute("data-mlt"); render(); });
         });
-        document.getElementById("empSearchInput").addEventListener("input", (ev) => {
+        const empSearchEl = document.getElementById("empSearchInput");
+        if (empSearchEl) empSearchEl.addEventListener("input", (ev) => {
           state.empSearch = ev.target.value;
           const sel = document.getElementById("empSelect");
           const qNow = state.empSearch.trim().toLowerCase();
@@ -1166,7 +1422,8 @@
           sel.innerHTML = matched.map(e => `<option value="${escapeHtml(e.code)}">${escapeHtml(e.code)} — ${escapeHtml(e.name)} (${escapeHtml(e.pos)})</option>`).join("");
         });
 
-        document.getElementById("quickLogForm").addEventListener("submit", async (ev) => {
+        const qlFormEl = document.getElementById("quickLogForm");
+        if (qlFormEl) qlFormEl.addEventListener("submit", async (ev) => {
           ev.preventDefault();
           const targetCode = document.getElementById("empSelect").value;
           const dateVal = document.getElementById("logDateInput").value;
@@ -1231,9 +1488,17 @@
 
         container.innerHTML = `
           <div class="surface-card rounded-3xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-bold text-white">دليل العمال</h2>
-              <span class="num text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-900 border border-white/[0.08] text-emerald-400">تيليجرام ${linkedCount}/${state.data.employees.length}</span>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-white">دليل العمال</h2>
+                <span class="num text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-900 border border-white/[0.08] text-emerald-400">${linkedCount}/${state.data.employees.length}</span>
+              </div>
+              ${getCurrentUser().isLeader ? `
+                <button id="openAddEmpBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-[11px] font-extrabold transition">
+                  <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                  <span>عامل جديد</span>
+                </button>
+              ` : ""}
             </div>
             <input id="dirSearchInput" type="text" value="${escapeHtml(state.dirSearch)}" placeholder="ابحث بالاسم أو الكود أو البوزيشن..." class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-sky-500/60" />
           </div>
@@ -1246,6 +1511,8 @@
           });
         };
         bindWp();
+        const addEmpBtn = document.getElementById("openAddEmpBtn");
+        if (addEmpBtn) addEmpBtn.addEventListener("click", () => document.getElementById("addEmpModal").classList.remove("hidden"));
 
         document.getElementById("dirSearchInput").addEventListener("input", (ev) => {
           state.dirSearch = ev.target.value;
@@ -1310,26 +1577,85 @@
       function renderWorkerLeave(container) {
         const user = getCurrentUser();
         const myReqs = state.data.requests.filter(r => String(r.code) === String(user.code));
+        const selDate = state.workerLeaveDate || new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+        const crowd = getDayCrowdingInfo(selDate);
+
+        const dayNamesAr = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
+        const upcomingDays = [];
+        const baseNow = new Date();
+        for (let i = 0; i < 14; i++) {
+          const dt = new Date(baseNow.getTime() + i * 86400000);
+          const iso = dt.toISOString().slice(0, 10);
+          const info = getDayCrowdingInfo(iso);
+          upcomingDays.push({ iso, dayNum: dt.getDate(), dayName: dayNamesAr[dt.getDay()], info });
+        }
+
+        const crowdBoxStyle = crowd.level === "blocked"
+          ? "bg-rose-950/70 border-rose-500/40 text-rose-200"
+          : (crowd.level === "crowded"
+            ? "bg-rose-500/10 border-rose-500/30 text-rose-300"
+            : (crowd.level === "moderate"
+              ? "bg-amber-500/10 border-amber-500/30 text-amber-200"
+              : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"));
+        const crowdIcon = crowd.level === "blocked" ? "ban" : (crowd.level === "crowded" ? "alert-octagon" : (crowd.level === "moderate" ? "alert-circle" : "check-circle-2"));
+
         container.innerHTML = `
           <div class="surface-card rounded-3xl p-4 space-y-4">
             <div>
               <h2 class="text-sm font-bold text-white">طلب إجازة جديد</h2>
-              <p class="text-[11px] text-zinc-500 mt-0.5">يُرسل مباشرة للقيادة مع إشعار بالرد على تيليجرام</p>
+              <p class="text-[11px] text-zinc-400 mt-0.5">اختر اليوم وشوف حالة الازدحام فوراً قبل التقديم</p>
             </div>
+
+            <!-- 14-Day Quick Crowding Strip -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[10px] text-zinc-400">
+                <span class="font-semibold">حالة الأيام القادمة (اضغط للاختيار)</span>
+                <div class="flex items-center gap-2">
+                  <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>متاح</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>متوسط</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>مزدحم</span>
+                </div>
+              </div>
+              <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                ${upcomingDays.map(d => {
+                  const selected = d.iso === selDate;
+                  const dotCls = d.info.level === "blocked" || d.info.level === "crowded" ? "bg-rose-500" : (d.info.level === "moderate" ? "bg-amber-400" : "bg-emerald-400");
+                  return `
+                    <button type="button" data-pickdate="${d.iso}" class="pick-day-pill shrink-0 w-12 py-2 rounded-2xl border flex flex-col items-center gap-1 transition ${selected ? "bg-sky-500 border-sky-400 text-zinc-950 font-extrabold" : "bg-zinc-950 border-white/[0.07] text-zinc-300 hover:border-white/20"}">
+                      <span class="text-[9px] ${selected ? "text-zinc-900" : "text-zinc-500"}">${d.dayName}</span>
+                      <span class="num text-xs font-bold">${d.dayNum}</span>
+                      <span class="w-1.5 h-1.5 rounded-full ${selected ? "bg-zinc-950" : dotCls}"></span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" data-wtype="اعتيادي" class="wtype-btn py-2.5 rounded-xl border text-xs font-bold transition ${state.workerLeaveType === "اعتيادي" ? "bg-white border-white text-zinc-950" : "bg-zinc-950 border-white/[0.07] text-zinc-400"}">اعتيادي</button>
-              <button type="button" data-wtype="عارضة" class="wtype-btn py-2.5 rounded-xl border text-xs font-bold transition ${state.workerLeaveType === "عارضة" ? "bg-white border-white text-zinc-950" : "bg-zinc-950 border-white/[0.07] text-zinc-400"}">عارضة</button>
+              <button type="button" data-wtype="اعتيادي" class="wtype-btn py-2.5 rounded-xl border text-xs font-extrabold transition ${state.workerLeaveType === "اعتيادي" ? "bg-sky-500 border-sky-400 text-zinc-950" : "bg-zinc-950 border-white/[0.08] text-zinc-300"}">اعتيادي</button>
+              <button type="button" data-wtype="عارضة" class="wtype-btn py-2.5 rounded-xl border text-xs font-extrabold transition ${state.workerLeaveType === "عارضة" ? "bg-sky-500 border-sky-400 text-zinc-950" : "bg-zinc-950 border-white/[0.08] text-zinc-300"}">عارضة</button>
             </div>
+
             <form id="workerLeaveForm" class="space-y-3">
               <div>
                 <label for="wDateInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">تاريخ الإجازة</label>
-                <input id="wDateInput" type="date" value="2026-12-22" required class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white" />
+                <input id="wDateInput" type="date" value="${escapeHtml(selDate)}" required class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white" />
               </div>
+
+              <!-- Live Day Crowding Status Banner -->
+              <div class="rounded-2xl border p-3 flex items-start gap-2.5 ${crowdBoxStyle}">
+                <i data-lucide="${crowdIcon}" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold">${escapeHtml(crowd.label)} (${escapeHtml(selDate)})</p>
+                  <p class="text-[11px] opacity-90 mt-0.5">${escapeHtml(crowd.detail)}</p>
+                </div>
+              </div>
+
               <div>
                 <label for="wReasonInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">السبب</label>
                 <input id="wReasonInput" type="text" required placeholder="اكتب السبب باختصار..." class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white" />
               </div>
-              <button id="submitWorkerLeaveBtn" type="submit" class="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition">إرسال الطلب</button>
+              <button id="submitWorkerLeaveBtn" type="submit" ${crowd.level === "blocked" ? "disabled" : ""} class="w-full py-3 rounded-xl font-extrabold text-xs transition ${crowd.level === "blocked" ? "bg-zinc-800 text-zinc-500 cursor-not-allowed" : "bg-sky-400 hover:bg-sky-300 text-zinc-950"}">${crowd.level === "blocked" ? "هذا اليوم مقفول من الإدارة" : "إرسال الطلب"}</button>
             </form>
           </div>
           <div class="surface-card rounded-3xl p-4 space-y-2.5">
@@ -1345,6 +1671,13 @@
             `).join("")}
           </div>
         `;
+        container.querySelectorAll(".pick-day-pill").forEach(btn => {
+          btn.addEventListener("click", () => { state.workerLeaveDate = btn.getAttribute("data-pickdate"); render(); });
+        });
+        document.getElementById("wDateInput").addEventListener("change", (ev) => {
+          state.workerLeaveDate = ev.target.value;
+          render();
+        });
         container.querySelectorAll(".wtype-btn").forEach(btn => {
           btn.addEventListener("click", () => { state.workerLeaveType = btn.getAttribute("data-wtype"); render(); });
         });
@@ -1352,6 +1685,8 @@
           ev.preventDefault();
           const dateVal = document.getElementById("wDateInput").value;
           const reasonVal = document.getElementById("wReasonInput").value.trim();
+          const chk = getDayCrowdingInfo(dateVal);
+          if (chk.level === "blocked") { showToast("هذا اليوم مقفول (كومبليت) من الإدارة.", "error"); return; }
           if (state.liveMode) {
             const btn = document.getElementById("submitWorkerLeaveBtn");
             btn.disabled = true;
@@ -1395,25 +1730,50 @@
       }
 
       function renderWorkerKpi(container) {
-        const kpi = state.data.kpi || [];
-        const latest = kpi.length ? kpi[kpi.length - 1] : { date: "-", output: 0, lpch: 0, scrapPct: 0, week: "WK:51" };
+        const info = getFilteredKpiData();
+        const kpi = info.rows;
         container.innerHTML = `
+          ${buildKpiFilterHtml(info)}
+
           <div class="surface-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <h2 class="text-sm font-bold text-white">آخر تارجت لشيفت A</h2>
-              <span class="num text-[11px] text-sky-400 font-semibold">${escapeHtml(latest.date)}</span>
+              <h2 class="text-sm font-bold text-white">تارجت شيفت A — ${escapeHtml(info.periodLabel)}</h2>
+              <span class="num text-[11px] text-sky-400 font-semibold">${kpi.length} أيام</span>
             </div>
             <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="p-3 rounded-2xl bg-zinc-950 border border-white/[0.06]"><p class="text-[10px] text-zinc-500">Output</p><p class="num text-sm font-bold text-white mt-1">${formatNum(latest.output)}</p></div>
-              <div class="p-3 rounded-2xl bg-zinc-950 border border-white/[0.06]"><p class="text-[10px] text-zinc-500">LPCH</p><p class="num text-sm font-bold text-sky-400 mt-1">${formatNum(latest.lpch)}</p></div>
-              <div class="p-3 rounded-2xl bg-zinc-950 border border-white/[0.06]"><p class="text-[10px] text-zinc-500">Scrap %</p><p class="num text-sm font-bold text-amber-400 mt-1">${parseLocNum(latest.scrapPct).toFixed(2)}%</p></div>
+              <div class="p-3 rounded-2xl bg-zinc-950 border border-white/[0.06]"><p class="text-[10px] text-zinc-500">إجمالي Output</p><p class="num text-sm font-bold text-white mt-1">${formatNum(info.totalOut)}</p></div>
+              <div class="p-3 rounded-2xl bg-zinc-950 border border-white/[0.06]"><p class="text-[10px] text-zinc-500">متوسط LPCH</p><p class="num text-sm font-bold text-sky-400 mt-1">${formatNum(info.avgLpch)}</p></div>
+              <div class="p-3 rounded-2xl bg-zinc-950 border border-white/[0.06]"><p class="text-[10px] text-zinc-500">نسبة الإسكراب</p><p class="num text-sm font-bold ${Number(info.avgScrap) <= 0.10 ? "text-emerald-400" : "text-amber-400"} mt-1">${info.avgScrap}%</p></div>
             </div>
           </div>
+
           <div class="surface-card rounded-3xl p-4">
-            <h3 class="text-xs font-bold text-white mb-3">تطور LPCH خلال ${escapeHtml(latest.week || "الأسبوع")}</h3>
-            <div class="relative h-52"><canvas id="lpchChart"></canvas></div>
+            <h3 class="text-xs font-bold text-white mb-3">تطور LPCH — ${escapeHtml(info.periodLabel)}</h3>
+            <div class="relative h-48"><canvas id="lpchChart"></canvas></div>
           </div>
+
+          <div class="surface-card rounded-3xl p-4">
+            <h3 class="text-xs font-bold text-white mb-3">نسبة الإسكراب % — ${escapeHtml(info.periodLabel)}</h3>
+            <div class="relative h-40"><canvas id="scrapChart"></canvas></div>
+          </div>
+
+          ${kpi.length > 0 ? `
+            <div class="surface-card rounded-3xl p-4 space-y-2">
+              <h3 class="text-xs font-bold text-white">سجل الأيام (${escapeHtml(info.periodLabel)})</h3>
+              <div class="space-y-1.5 max-h-56 overflow-y-auto">
+                ${kpi.slice().reverse().map(r => `
+                  <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-zinc-950/90 border border-white/[0.05] text-[11px] num">
+                    <span class="text-zinc-300 font-semibold">${escapeHtml(r.date)}</span>
+                    <span class="text-zinc-400">${formatNum(r.output)}</span>
+                    <span class="text-sky-400 font-bold">${formatNum(r.lpch)}</span>
+                    <span class="${parseLocNum(r.scrapPct) <= 0.10 ? "text-emerald-400" : "text-amber-400"} font-bold">${parseLocNum(r.scrapPct).toFixed(2)}%</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
         `;
+        bindKpiFilterEvents(container);
         mountCharts(kpi);
       }
 
@@ -1759,6 +2119,44 @@
 
       document.getElementById("closeWpBtn").addEventListener("click", () => {
         document.getElementById("workerProfileModal").classList.add("hidden");
+      });
+
+      const addEmpModal = document.getElementById("addEmpModal");
+      document.getElementById("closeAddEmpBtn").addEventListener("click", () => addEmpModal.classList.add("hidden"));
+      document.getElementById("addEmpForm").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const payload = {
+          webapp_action: "add_employee",
+          empCode: document.getElementById("newEmpCode").value.trim(),
+          empName: document.getElementById("newEmpName").value.trim(),
+          empPhone: document.getElementById("newEmpPhone").value.trim(),
+          empPos: document.getElementById("newEmpPos").value.trim(),
+          empRole: document.getElementById("newEmpRole").value,
+          empBalance: document.getElementById("newEmpBal").value
+        };
+        const btn = document.getElementById("saveNewEmpBtn");
+        btn.disabled = true;
+        if (state.liveMode) {
+          try {
+            const res = await postLiveAction(payload);
+            if (res && res.ok) {
+              addEmpModal.classList.add("hidden");
+              document.getElementById("addEmpForm").reset();
+              showToast(res.message, "success");
+              await fetchLiveBootstrap();
+            } else {
+              showToast((res && res.message) || "تعذرت الإضافة", "error");
+            }
+          } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); }
+          finally { btn.disabled = false; }
+        } else {
+          state.data.employees.push({ code: payload.empCode, name: payload.empName, pos: payload.empPos, role: payload.empRole, hasTelegram: false, absCount: 0, compCount: 0, defCount: 0 });
+          addEmpModal.classList.add("hidden");
+          document.getElementById("addEmpForm").reset();
+          showToast("تمت إضافة العامل (معاينة)", "success");
+          btn.disabled = false;
+          render();
+        }
       });
 
       if (state.liveMode && state.isAuthenticated) fetchLiveBootstrap();
