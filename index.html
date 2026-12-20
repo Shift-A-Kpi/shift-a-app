@@ -8,9 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Shift A" />
   <title>Shift A — SEWS Operations</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
+  <!-- PWA_MANIFEST_SLOT -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -53,6 +51,8 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .lucide { stroke-width: 1.9; }
   </style>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#09090b" />
 </head>
 <body class="min-h-screen flex justify-center bg-[#050507]">
   <div id="appShell" class="w-full max-w-md min-h-screen flex flex-col relative bg-[#09090b] border-x border-white/[0.06]">
@@ -82,11 +82,14 @@
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
             <span>تثبيت</span>
           </button>
+          <button id="aiChatBtn" type="button" title="المساعد الذكي AI" class="hidden w-9 h-9 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 hover:text-sky-200 items-center justify-center border border-sky-500/30 transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </button>
           <button id="refreshBtn" type="button" title="تحديث البيانات" class="w-9 h-9 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center border border-white/[0.08] transition">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
-          <button id="settingsBtn" type="button" title="الإعدادات" class="w-9 h-9 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center border border-white/[0.08] transition">
-            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <button id="logoutBtn" type="button" title="تسجيل الخروج" class="hidden w-9 h-9 rounded-xl bg-zinc-900/90 hover:bg-rose-950/60 text-zinc-400 hover:text-rose-300 items-center justify-center border border-white/[0.08] transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
@@ -116,56 +119,80 @@
       </nav>
     </div>
 
-    <!-- Settings Modal -->
-    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
-      <div class="w-full max-w-md rounded-3xl bg-[#12141a] border border-white/[0.1] p-5 space-y-4 shadow-2xl">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <i data-lucide="database" class="w-4 h-4 text-sky-400"></i>
-            <h2 class="text-sm font-bold text-white">إعدادات الاتصال المباشر</h2>
+    <!-- Secure Login Screen (Outside Telegram when unauthenticated) -->
+    <div id="loginScreen" class="hidden fixed inset-0 z-50 bg-[#09090b] flex items-center justify-center p-5">
+      <div class="w-full max-w-sm rounded-3xl bg-[#12141a] border border-white/[0.09] p-6 space-y-5 shadow-2xl">
+        <div class="text-center space-y-2">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-zinc-900 border border-white/[0.12] flex items-center justify-center relative overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-tr from-sky-500/25 via-transparent to-indigo-500/25"></div>
+            <span class="num text-base font-extrabold tracking-tight text-white relative">SA</span>
           </div>
-          <button id="closeSettingsBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
+          <h2 class="text-base font-bold text-white">Shift A — SEWS Egypt</h2>
+          <p class="text-xs text-zinc-400">سجّل الدخول بكود العامل ورقم الموبايل المسجل</p>
         </div>
 
-        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-900/90 border border-white/[0.06]">
+        <form id="secureLoginForm" class="space-y-3.5">
           <div>
-            <p class="text-xs font-bold text-white">الاتصال المباشر (Live Sync)</p>
-            <p class="text-[11px] text-zinc-400 mt-0.5">مزامنة فورية مع شيت Google Sheets</p>
+            <label for="secureCodeInput" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">كود العامل</label>
+            <input id="secureCodeInput" type="text" required autocomplete="username" placeholder="أدخل كود العامل" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500/60" />
           </div>
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input id="liveModeToggle" type="checkbox" class="sr-only peer" />
-            <div class="w-11 h-6 bg-zinc-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-5"></div>
-          </label>
-        </div>
-
-        <div class="space-y-3">
           <div>
-            <label for="apiUrlInput" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">رابط Google Apps Script</label>
-            <input id="apiUrlInput" type="url" dir="ltr" class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-sky-300 focus:outline-none focus:border-sky-500/60" />
+            <label for="securePhoneInput" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">رقم الموبايل</label>
+            <input id="securePhoneInput" type="tel" dir="ltr" required autocomplete="tel" placeholder="01xxxxxxxxx" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500/60" />
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="loginCodeInput" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">كود العامل</label>
-              <input id="loginCodeInput" type="text" placeholder="2620" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-sky-500/60" />
+          <p id="loginErrorMsg" class="hidden text-[11px] text-rose-400 font-semibold text-center"></p>
+          <button id="secureLoginBtn" type="submit" class="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition">
+            <i data-lucide="lock-open" class="w-4 h-4"></i>
+            <span>تسجيل الدخول</span>
+          </button>
+        </form>
+
+        <p class="text-[11px] text-zinc-500 text-center leading-relaxed">
+          عند فتح التطبيق من بوت تيليجرام يتم تسجيل الدخول تلقائياً بدون إدخال بيانات.
+        </p>
+      </div>
+    </div>
+
+    <!-- AI Assistant Modal (Leadership Only) -->
+    <div id="aiChatModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-2 sm:p-4">
+      <div class="w-full max-w-md h-[88vh] max-h-[720px] rounded-3xl bg-[#111319] border border-white/[0.1] flex flex-col overflow-hidden shadow-2xl">
+        <div class="px-4 py-3.5 border-b border-white/[0.07] flex items-center justify-between bg-[#151821]">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-300 shrink-0">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
             </div>
-            <div>
-              <label for="loginPhoneInput" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">رقم الموبايل</label>
-              <input id="loginPhoneInput" type="tel" dir="ltr" placeholder="01020591157" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-sky-500/60" />
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold text-white truncate">المساعد الذكي — Shift A</h2>
+              <p class="text-[11px] text-zinc-400 truncate">اسأل عن أي عامل، غياب، تارجت، أو اطلب تعديل</p>
             </div>
           </div>
-          <p id="tgDetectedHint" class="text-[11px] text-zinc-500"></p>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="clearAiChatBtn" type="button" title="مسح المحادثة" class="w-8 h-8 rounded-full bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="closeAiChatBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
 
-        <div class="flex gap-2 pt-1">
-          <button id="saveSettingsBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition">
-            حفظ ومزامنة
-          </button>
-          <button id="testPingBtn" type="button" class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-semibold text-xs border border-white/[0.08] transition">
-            اختبار
-          </button>
+        <div class="px-3.5 py-2.5 border-b border-white/[0.05] flex gap-1.5 overflow-x-auto no-scrollbar bg-[#0e1015]">
+          <button type="button" data-ai-prompt="اعمل لي ملخص سريع لوضع الشفت اليوم" class="ai-quick-chip shrink-0 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] font-semibold text-zinc-300 transition">ملخص الشفت</button>
+          <button type="button" data-ai-prompt="مين العمال اللي عليهم إنذارات غياب السنة دي؟" class="ai-quick-chip shrink-0 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] font-semibold text-zinc-300 transition">إنذارات الغياب</button>
+          <button type="button" data-ai-prompt="مين في إجازة بكرة؟" class="ai-quick-chip shrink-0 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] font-semibold text-zinc-300 transition">إجازات بكرة</button>
+          <button type="button" data-ai-prompt="إيه متوسط LPCH ونسبة الإسكراب آخر أسبوع؟" class="ai-quick-chip shrink-0 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] font-semibold text-zinc-300 transition">تحليل التارجت</button>
         </div>
+
+        <div id="aiMessagesList" class="flex-1 overflow-y-auto p-4 space-y-3">
+          <!-- Chat bubbles rendered here -->
+        </div>
+
+        <form id="aiChatForm" class="p-3 border-t border-white/[0.07] bg-[#151821] flex items-center gap-2">
+          <input id="aiPromptInput" type="text" autocomplete="off" placeholder="اكتب سؤالك أو طلبك هنا..." class="flex-1 rounded-xl bg-zinc-950 border border-white/[0.09] px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-sky-500/60" />
+          <button id="aiSendBtn" type="submit" class="w-10 h-10 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 flex items-center justify-center shrink-0 transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </form>
       </div>
     </div>
 
@@ -182,6 +209,25 @@
           </button>
         </div>
         <form id="kpiEntryForm" class="space-y-3">
+          <div class="rounded-2xl bg-zinc-950/80 border border-dashed border-sky-500/35 p-3 space-y-2">
+            <input id="kpiPhotoInput" type="file" accept="image/*" class="hidden" />
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+                  <i data-lucide="scan-line" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-white truncate">قراءة التارجت من الصورة (AI)</p>
+                  <p id="kpiOcrStatus" class="text-[10px] text-zinc-400 truncate">ارفع صورة الشاشة لملء الأرقام تلقائياً</p>
+                </div>
+              </div>
+              <button id="kpiUploadPhotoBtn" type="button" class="shrink-0 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-[11px] font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                <span>رفع صورة</span>
+              </button>
+            </div>
+            <img id="kpiOcrThumb" alt="صورة التارجت" class="hidden w-full max-h-28 object-cover rounded-xl border border-white/[0.08]" />
+          </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label for="kpiDateInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">التاريخ</label>
@@ -365,11 +411,22 @@
         if (btn) { btn.classList.remove("hidden"); btn.classList.add("inline-flex"); }
       });
 
+      const isHostedLiveOrigin = Boolean(
+        window.location.protocol === "https:" &&
+        window.location.hostname &&
+        !window.location.hostname.includes("googleusercontent") &&
+        !window.location.hostname.includes("localhost")
+      );
+      const savedCode = loadPref("shifta_code", "");
+      const savedPhone = loadPref("shifta_phone", "");
+      const hasSavedCreds = Boolean(savedCode && savedPhone);
+
       const state = {
-        liveMode: Boolean(detectedTgUserId) || loadPref("shifta_live", "0") === "1",
-        apiUrl: loadPref("shifta_api_url", DEFAULT_API_URL),
-        loginCode: loadPref("shifta_code", "2620"),
-        loginPhone: loadPref("shifta_phone", "01020591157"),
+        liveMode: Boolean(detectedTgUserId) || hasSavedCreds || isHostedLiveOrigin,
+        isAuthenticated: Boolean(detectedTgUserId) || hasSavedCreds || !isHostedLiveOrigin,
+        apiUrl: DEFAULT_API_URL,
+        loginCode: savedCode,
+        loginPhone: savedPhone,
         previewRole: "leader",
         activeTab: "home",
         leavesSubTab: "requests",
@@ -382,6 +439,14 @@
         empSearch: "",
         dirSearch: "",
         loading: false,
+        aiBusy: false,
+        aiMessages: [
+          {
+            role: "assistant",
+            text: "أهلاً يا ريس! أنا المساعد الذكي لشفت A. تقدر تسألني عن أي عامل، الإجازات، الغياب، أو تطلب تعديل في الشيت مباشرة.",
+            pendingAction: null
+          }
+        ],
         data: JSON.parse(JSON.stringify(DEMO_DATA)),
         user: { code: "2620", name: "Mohamed Ahmed Hassan Elsayed", role: "Admin", position: "T.L", isLeader: true, isManager: true }
       };
@@ -431,10 +496,22 @@
           const resp = await fetch(state.apiUrl + "?" + qs.toString(), { method: "GET" });
           const json = await resp.json();
           if (!json || !json.ok) {
-            showToast((json && json.message) ? json.message : "تعذر الاتصال المباشر — وضع المعاينة مفعل.", "warn");
-            state.liveMode = false;
-            savePref("shifta_live", "0");
+            const errText = (json && json.message) ? json.message : "تعذر التحقق من الحساب. تأكد من الكود ورقم الموبايل.";
+            if (isHostedLiveOrigin && !detectedTgUserId) {
+              state.isAuthenticated = false;
+              state.loginCode = "";
+              state.loginPhone = "";
+              savePref("shifta_code", "");
+              savePref("shifta_phone", "");
+              const errEl = document.getElementById("loginErrorMsg");
+              if (errEl) { errEl.textContent = errText; errEl.classList.remove("hidden"); }
+              showToast(errText, "error");
+            } else {
+              showToast(errText, "warn");
+              state.liveMode = false;
+            }
           } else {
+            state.isAuthenticated = true;
             state.user = json.user;
             const normKpi = (json.kpi || []).map(r => ({
               date: r.date,
@@ -566,6 +643,22 @@
         const switcher = document.getElementById("roleSwitcherBar");
         const lBtn = document.getElementById("switchLeaderBtn");
         const wBtn = document.getElementById("switchWorkerBtn");
+        const aiBtn = document.getElementById("aiChatBtn");
+        const outBtn = document.getElementById("logoutBtn");
+        const loginScr = document.getElementById("loginScreen");
+
+        if (loginScr) {
+          if (!state.isAuthenticated) loginScr.classList.remove("hidden");
+          else loginScr.classList.add("hidden");
+        }
+        if (aiBtn) {
+          if (user.isManager && state.isAuthenticated) { aiBtn.classList.remove("hidden"); aiBtn.classList.add("flex"); }
+          else { aiBtn.classList.add("hidden"); aiBtn.classList.remove("flex"); }
+        }
+        if (outBtn) {
+          if (state.liveMode && state.isAuthenticated && !detectedTgUserId) { outBtn.classList.remove("hidden"); outBtn.classList.add("flex"); }
+          else { outBtn.classList.add("hidden"); outBtn.classList.remove("flex"); }
+        }
 
         sub.textContent = `${shortName(user.name)} • ${user.position} (${user.code})`;
         if (state.liveMode) {
@@ -1363,40 +1456,268 @@
         else { showToast("تم تحديث المعاينة", "success"); render(); }
       });
 
-      const settingsModal = document.getElementById("settingsModal");
-      document.getElementById("settingsBtn").addEventListener("click", () => {
-        document.getElementById("liveModeToggle").checked = state.liveMode;
-        document.getElementById("apiUrlInput").value = state.apiUrl;
-        document.getElementById("loginCodeInput").value = state.loginCode;
-        document.getElementById("loginPhoneInput").value = state.loginPhone;
-        document.getElementById("tgDetectedHint").textContent = detectedTgUserId
-          ? `متصل بحساب تيليجرام (ID: ${detectedTgUserId})`
-          : "عند الفتح داخل تيليجرام يتم الدخول تلقائياً.";
-        settingsModal.classList.remove("hidden");
+      // ---- Secure Login & Logout ----
+      document.getElementById("secureLoginForm").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const codeVal = document.getElementById("secureCodeInput").value.trim();
+        const phoneVal = document.getElementById("securePhoneInput").value.trim();
+        const errEl = document.getElementById("loginErrorMsg");
+        if (!codeVal || phoneVal.replace(/[^0-9]/g, "").length < 10) {
+          errEl.textContent = "أدخل كود العامل ورقم الموبايل الصحيح (11 رقم).";
+          errEl.classList.remove("hidden");
+          return;
+        }
+        errEl.classList.add("hidden");
+        const btn = document.getElementById("secureLoginBtn");
+        btn.disabled = true;
+        state.loginCode = codeVal;
+        state.loginPhone = phoneVal;
+        state.liveMode = true;
+        savePref("shifta_code", codeVal);
+        savePref("shifta_phone", phoneVal);
+        await fetchLiveBootstrap();
+        btn.disabled = false;
       });
-      document.getElementById("closeSettingsBtn").addEventListener("click", () => settingsModal.classList.add("hidden"));
-      document.getElementById("saveSettingsBtn").addEventListener("click", () => {
-        state.liveMode = document.getElementById("liveModeToggle").checked;
-        state.apiUrl = document.getElementById("apiUrlInput").value.trim() || DEFAULT_API_URL;
-        state.loginCode = document.getElementById("loginCodeInput").value.trim();
-        state.loginPhone = document.getElementById("loginPhoneInput").value.trim();
-        savePref("shifta_live", state.liveMode ? "1" : "0");
-        savePref("shifta_api_url", state.apiUrl);
-        savePref("shifta_code", state.loginCode);
-        savePref("shifta_phone", state.loginPhone);
-        settingsModal.classList.add("hidden");
-        if (state.liveMode) fetchLiveBootstrap();
-        else { showToast("تم التبديل لوضع المعاينة", "success"); render(); }
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        state.loginCode = "";
+        state.loginPhone = "";
+        state.isAuthenticated = false;
+        savePref("shifta_code", "");
+        savePref("shifta_phone", "");
+        document.getElementById("secureCodeInput").value = "";
+        document.getElementById("securePhoneInput").value = "";
+        document.getElementById("loginErrorMsg").classList.add("hidden");
+        showToast("تم تسجيل الخروج بأمان", "success");
+        render();
       });
-      document.getElementById("testPingBtn").addEventListener("click", async () => {
-        const url = document.getElementById("apiUrlInput").value.trim();
-        if (!url) { showToast("أدخل رابط Apps Script أولاً", "error"); return; }
+
+      // ---- AI Assistant Chat Modal ----
+      const aiChatModal = document.getElementById("aiChatModal");
+      function renderAiMessages() {
+        const list = document.getElementById("aiMessagesList");
+        if (!list) return;
+        list.innerHTML = state.aiMessages.map((m, idx) => {
+          const isUser = m.role === "user";
+          const formatted = escapeHtml(m.text).replace(/\n/g, "<br>");
+          const pendingHtml = (m.pendingAction && !m.actionResolved) ? `
+            <div class="mt-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+              <div class="flex items-center gap-1.5 text-amber-300 text-[11px] font-bold">
+                <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
+                <span>تأكيد قبل التنفيذ: ${escapeHtml(m.pendingAction.title || "تعديل في الشيت")}</span>
+              </div>
+              ${m.pendingAction.details ? `<p class="text-[11px] text-zinc-300">${escapeHtml(m.pendingAction.details)}</p>` : ""}
+              <div class="flex gap-2 pt-0.5">
+                <button type="button" data-ai-confirm="${idx}" class="ai-confirm-btn flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-[11px] transition">تأكيد التنفيذ</button>
+                <button type="button" data-ai-cancel="${idx}" class="ai-cancel-btn px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-semibold text-[11px] border border-white/[0.08] transition">إلغاء</button>
+              </div>
+            </div>
+          ` : "";
+          return `
+            <div class="flex ${isUser ? "justify-start" : "justify-end"}">
+              <div class="max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${isUser ? "bg-sky-500/20 border border-sky-500/30 text-white" : "bg-[#181b23] border border-white/[0.08] text-zinc-200"}">
+                <div>${formatted}</div>
+                ${pendingHtml}
+              </div>
+            </div>
+          `;
+        }).join("") + (state.aiBusy ? `
+          <div class="flex justify-end">
+            <div class="rounded-2xl px-3.5 py-2.5 text-xs bg-[#181b23] border border-white/[0.08] text-zinc-400 flex items-center gap-2">
+              <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-sky-400"></i>
+              <span>جاري التحليل من بيانات الشيت...</span>
+            </div>
+          </div>
+        ` : "");
+        list.scrollTop = list.scrollHeight;
+        refreshIcons();
+
+        list.querySelectorAll(".ai-confirm-btn").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const mIdx = Number(btn.getAttribute("data-ai-confirm"));
+            btn.disabled = true;
+            if (state.liveMode) {
+              try {
+                const res = await postLiveAction({ webapp_action: "confirm_ai_action" });
+                state.aiMessages[mIdx].actionResolved = true;
+                state.aiMessages.push({ role: "assistant", text: (res && res.message) ? res.message : "تم التنفيذ بنجاح.", pendingAction: null });
+                renderAiMessages();
+                if (res && res.ok) await fetchLiveBootstrap();
+              } catch (e) {
+                showToast("تعذر تنفيذ الإجراء", "error");
+                btn.disabled = false;
+              }
+            } else {
+              state.aiMessages[mIdx].actionResolved = true;
+              state.aiMessages.push({ role: "assistant", text: "تم التنفيذ في وضع المعاينة بنجاح.", pendingAction: null });
+              renderAiMessages();
+            }
+          });
+        });
+
+        list.querySelectorAll(".ai-cancel-btn").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const mIdx = Number(btn.getAttribute("data-ai-cancel"));
+            state.aiMessages[mIdx].actionResolved = true;
+            if (state.liveMode) {
+              try { await postLiveAction({ webapp_action: "cancel_ai_action" }); } catch (e) {}
+            }
+            state.aiMessages.push({ role: "assistant", text: "تم إلغاء الإجراء المعلق.", pendingAction: null });
+            renderAiMessages();
+          });
+        });
+      }
+
+      async function sendAiPrompt(promptText) {
+        const q = String(promptText || "").trim();
+        if (!q || state.aiBusy) return;
+        state.aiMessages.push({ role: "user", text: q, pendingAction: null });
+        state.aiBusy = true;
+        renderAiMessages();
+
+        if (state.liveMode) {
+          try {
+            const res = await postLiveAction({ webapp_action: "ai_chat", question: q });
+            state.aiBusy = false;
+            if (res && res.ok) {
+              state.aiMessages.push({
+                role: "assistant",
+                text: res.reply || "تمت المعالجة.",
+                pendingAction: res.pendingAction || null,
+                actionResolved: false
+              });
+            } else {
+              state.aiMessages.push({ role: "assistant", text: (res && res.message) || "تعذر الاتصال بالمساعد الذكي.", pendingAction: null });
+            }
+          } catch (e) {
+            state.aiBusy = false;
+            state.aiMessages.push({ role: "assistant", text: "حدث خطأ في الاتصال بالخادم. حاول مرة أخرى.", pendingAction: null });
+          }
+        } else {
+          await new Promise(r => setTimeout(r, 450));
+          state.aiBusy = false;
+          const kpiList = state.data.kpi || [];
+          const avgLpch = kpiList.length ? Math.round(kpiList.reduce((a, b) => a + b.lpch, 0) / kpiList.length) : 0;
+          const pending = (state.data.requests || []).filter(r => r.status === "معلق").length;
+          const absFlags = (state.data.redFlags && state.data.redFlags.absences) ? state.data.redFlags.absences.length : 0;
+          state.aiMessages.push({
+            role: "assistant",
+            text: `ملخص المعاينة الفوري: متوسط LPCH هو ${avgLpch}، يوجد ${pending} طلبات إجازة معلقة، و ${absFlags} إنذارات غياب مسجلة. (في الوضع المباشر يتصل المساعد مباشرة بـ Gemini وبيانات الشيت الحية).`,
+            pendingAction: null
+          });
+        }
+        renderAiMessages();
+      }
+
+      document.getElementById("aiChatBtn").addEventListener("click", () => {
+        aiChatModal.classList.remove("hidden");
+        renderAiMessages();
+      });
+      document.getElementById("closeAiChatBtn").addEventListener("click", () => aiChatModal.classList.add("hidden"));
+      document.getElementById("clearAiChatBtn").addEventListener("click", () => {
+        state.aiMessages = [{ role: "assistant", text: "تم بدء محادثة جديدة. كيف أساعدك يا ريس؟", pendingAction: null }];
+        renderAiMessages();
+      });
+      document.querySelectorAll(".ai-quick-chip").forEach(chip => {
+        chip.addEventListener("click", () => sendAiPrompt(chip.getAttribute("data-ai-prompt")));
+      });
+      document.getElementById("aiChatForm").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const inp = document.getElementById("aiPromptInput");
+        const val = inp.value.trim();
+        if (!val) return;
+        inp.value = "";
+        sendAiPrompt(val);
+      });
+
+      // ---- KPI Photo OCR Upload & Auto Scrap % ----
+      function compressImageFileToBase64(file, maxW, quality) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error("read_error"));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("img_error"));
+            img.onload = () => {
+              let w = img.width, h = img.height;
+              if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+              const cv = document.createElement("canvas");
+              cv.width = w; cv.height = h;
+              const ctx = cv.getContext("2d");
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(cv.toDataURL("image/jpeg", quality));
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function recalcKpiScrapPct() {
+        const outVal = parseLocNum(document.getElementById("kpiOutputInput").value);
+        const kgVal = parseLocNum(document.getElementById("kpiScrapKgInput").value);
+        if (outVal > 0 && kgVal >= 0) {
+          document.getElementById("kpiScrapPctInput").value = ((kgVal / outVal) * 1000).toFixed(2);
+        }
+      }
+      document.getElementById("kpiOutputInput").addEventListener("input", recalcKpiScrapPct);
+      document.getElementById("kpiScrapKgInput").addEventListener("input", recalcKpiScrapPct);
+
+      document.getElementById("kpiUploadPhotoBtn").addEventListener("click", () => {
+        document.getElementById("kpiPhotoInput").click();
+      });
+
+      document.getElementById("kpiPhotoInput").addEventListener("change", async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const statusEl = document.getElementById("kpiOcrStatus");
+        const thumbEl = document.getElementById("kpiOcrThumb");
+        const btn = document.getElementById("kpiUploadPhotoBtn");
+        btn.disabled = true;
+        statusEl.textContent = "جاري قراءة الأرقام من الصورة بالذكاء الاصطناعي...";
+        statusEl.className = "text-[10px] text-sky-400 truncate font-semibold";
         try {
-          const r = await fetch(url + "?api=ping");
-          const j = await r.json();
-          if (j && j.ok) showToast(`الاتصال ناجح (${j.version})`, "success");
-          else showToast("تأكد من عمل Deploy New Version لكود v15", "warn");
-        } catch (e) { showToast("جرّب الاتصال بعد رفع الملف على Netlify", "warn"); }
+          const dataUrl = await compressImageFileToBase64(file, 1200, 0.82);
+          thumbEl.src = dataUrl;
+          thumbEl.classList.remove("hidden");
+          if (state.liveMode) {
+            const res = await postLiveAction({
+              webapp_action: "ocr_kpi_image",
+              imageBase64: dataUrl,
+              mimeType: "image/jpeg"
+            });
+            if (res && res.ok) {
+              document.getElementById("kpiOutputInput").value = res.output;
+              document.getElementById("kpiLpchInput").value = res.lpch;
+              document.getElementById("kpiScrapKgInput").value = res.scrapKg;
+              document.getElementById("kpiScrapPctInput").value = res.scrapPct;
+              if (res.dateInImage && /^\d{4}-\d{2}-\d{2}$/.test(res.dateInImage)) {
+                document.getElementById("kpiDateInput").value = res.dateInImage;
+              }
+              statusEl.textContent = "تمت القراءة بنجاح — راجع الأرقام واضغط حفظ وإرسال";
+              statusEl.className = "text-[10px] text-emerald-400 truncate font-semibold";
+              showToast("تم استخراج أرقام التارجت من الصورة بنجاح", "success");
+            } else {
+              statusEl.textContent = (res && res.message) || "تعذر قراءة الصورة — جرب صورة أوضح";
+              statusEl.className = "text-[10px] text-rose-400 truncate font-semibold";
+              showToast(statusEl.textContent, "error");
+            }
+          } else {
+            await new Promise(r => setTimeout(r, 500));
+            document.getElementById("kpiOutputInput").value = 324500;
+            document.getElementById("kpiLpchInput").value = 1195;
+            document.getElementById("kpiScrapKgInput").value = 28.4;
+            recalcKpiScrapPct();
+            statusEl.textContent = "تمت القراءة (معاينة) — راجع الأرقام واضغط حفظ";
+            statusEl.className = "text-[10px] text-emerald-400 truncate font-semibold";
+          }
+        } catch (err) {
+          statusEl.textContent = "حدث خطأ أثناء معالجة الصورة";
+          statusEl.className = "text-[10px] text-rose-400 truncate font-semibold";
+        } finally {
+          btn.disabled = false;
+          ev.target.value = "";
+        }
       });
 
       const kpiModal = document.getElementById("kpiModal");
@@ -1440,14 +1761,14 @@
         document.getElementById("workerProfileModal").classList.add("hidden");
       });
 
-      if (state.liveMode) fetchLiveBootstrap();
+      if (state.liveMode && state.isAuthenticated) fetchLiveBootstrap();
       else render();
     })();
   </script>
   <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
       });
     }
   </script>
