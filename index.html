@@ -148,7 +148,7 @@
         </form>
 
         <p class="text-[11px] text-zinc-500 text-center leading-relaxed">
-          عند فتح التطبيق من بوت تيليجرام يتم تسجيل الدخول تلقائياً بدون إدخال بيانات.
+          لو حسابك مربوط بتليجرام، الدخول بيتم تلقائياً بدون إدخال بيانات. لو أول مرة، اكتب كودك ورقم موبايلك مرة واحدة وبعدها الربط بيتم لوحده.
         </p>
       </div>
     </div>
@@ -610,9 +610,13 @@
             const errText = (json && json.message) ? json.message : "تعذر التحقق من الحساب. تأكد من الكود ورقم الموبايل.";
             state.lastAuthError = errText;
             if (detectedTgUserId) {
-              // مسار تيليجرام زي ما هو: تنبيه ومعاينة بدون أي تغيير في الجلسة
-              showToast(errText, "warn");
+              // جلسة تيليجرام من غير ربط: شاشة الدخول بدل معاينة وهمية
+              const authReason = (json && json.auth_reason) ? String(json.auth_reason) : "";
               state.liveMode = false;
+              state.isAuthenticated = false;
+              showToast(errText, "warn");
+              showLoginError(errText + (authReason ? " (" + authReason + ")" : ""));
+              syncAuthUi();
             } else {
               state.isAuthenticated = false;
               showLoginError(errText);
@@ -921,7 +925,11 @@
         }
 
         sub.textContent = `${shortName(user.name)} • ${user.position} (${user.code})`;
-        if (state.liveMode && state.isAuthenticated) {
+        if (state.liveMode && state.isAuthenticated && state.user && state.user.proven === false && !state.user.isTest) {
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>هوية غير مثبتة</span>`;
+          badge.className = "inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25 shrink-0";
+          switcher.classList.add("hidden");
+        } else if (state.liveMode && state.isAuthenticated) {
           badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Live</span>`;
           badge.className = "inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 shrink-0";
           switcher.classList.add("hidden");
