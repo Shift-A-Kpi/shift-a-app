@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Shift A" />
+  <title>Shift A — SEWS Egypt</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0b1220;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(30, 41, 59, 0.88), rgba(15, 23, 42, 0.94));
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .bottom-nav {
+      background: rgba(11, 18, 32, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-slate-950">
+  <div id="appShell" class="w-full max-w-md min-h-screen flex flex-col relative bg-[#0b1220] shadow-2xl border-x border-slate-800/70">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 bg-[#0b1220]/95 backdrop-blur border-b border-slate-800/80 px-3.5 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-extrabold text-white text-xs shadow-lg shrink-0">
+            SA
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-sm font-extrabold text-white whitespace-nowrap">Shift A</h1>
+              <span id="modeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">معاينة</span>
+            </div>
+            <p id="userSubtitle" class="text-[11px] text-slate-400 truncate">Mohamed Ahmed Hassan Elsayed • T.L</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="installAppBtn" type="button" class="hidden px-2.5 h-8 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold items-center justify-center transition">
+            📲 تثبيت
+          </button>
+          <button id="refreshBtn" type="button" title="تحديث البيانات" class="w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 flex items-center justify-center border border-slate-700/70 text-sm transition">
+            🔄
+          </button>
+          <button id="settingsBtn" type="button" title="إعدادات الاتصال" class="w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 flex items-center justify-center border border-slate-700/70 text-sm transition">
+            ⚙️
+          </button>
+        </div>
+      </div>
+
+      <!-- Preview Role Switcher -->
+      <div id="roleSwitcherBar" class="mt-2.5 grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
+        <button id="switchLeaderBtn" type="button" class="py-1.5 text-xs font-bold rounded-lg transition bg-sky-600 text-white">
+          🛠️ واجهة القيادة (Admin)
+        </button>
+        <button id="switchWorkerBtn" type="button" class="py-1.5 text-xs font-bold rounded-lg transition text-slate-400 hover:text-white">
+          👷 واجهة العامل (User)
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="mainContent" class="flex-1 overflow-y-auto px-3.5 pt-3.5 pb-24 space-y-3.5">
+      <!-- Dynamic views -->
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav id="bottomNav" class="bottom-nav fixed bottom-0 w-full max-w-md z-30 px-1.5 py-2 grid gap-1">
+      <!-- Dynamic nav buttons -->
+    </nav>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+      <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-4 space-y-3.5 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <h2 class="text-sm font-extrabold text-white">⚙️ الاتصال المباشر بشيت جوجل</h2>
+          <button id="closeSettingsBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center">✕</button>
+        </div>
+
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-800/70 border border-slate-700/70">
+          <div>
+            <p class="text-xs font-bold text-white">وضع الاتصال المباشر (Live)</p>
+            <p class="text-[11px] text-slate-400">يربط التطبيق لايف بشيت جوجل (Apps Script v15)</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="liveModeToggle" type="checkbox" class="sr-only peer" />
+            <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-5"></div>
+          </label>
+        </div>
+
+        <div class="space-y-2.5">
+          <div>
+            <label for="apiUrlInput" class="block text-xs font-bold text-slate-300 mb-1">رابط Google Apps Script Web App</label>
+            <input id="apiUrlInput" type="url" dir="ltr" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-sky-300 focus:outline-none focus:border-sky-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="loginCodeInput" class="block text-xs font-bold text-slate-300 mb-1">كود العامل (ID)</label>
+              <input id="loginCodeInput" type="text" placeholder="2620" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="loginPhoneInput" class="block text-xs font-bold text-slate-300 mb-1">رقم الموبايل</label>
+              <input id="loginPhoneInput" type="tel" dir="ltr" placeholder="01020591157" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+          <p id="tgDetectedHint" class="text-[11px] text-slate-400"></p>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button id="saveSettingsBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm transition">
+            حفظ واتصال
+          </button>
+          <button id="testPingBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700 transition">
+            اختبار
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPI Entry Modal -->
+    <div id="kpiModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+      <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h2 class="text-sm font-extrabold text-white">🎯 تسجيل تارجت اليوم (Daily KPI)</h2>
+          <button id="closeKpiModalBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center">✕</button>
+        </div>
+        <form id="kpiEntryForm" class="space-y-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="kpiDateInput" class="block text-[11px] font-bold text-slate-300 mb-1">التاريخ</label>
+              <input id="kpiDateInput" type="date" value="2026-12-20" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label for="kpiWeekInput" class="block text-[11px] font-bold text-slate-300 mb-1">الأسبوع</label>
+              <input id="kpiWeekInput" type="text" value="WK:51" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="kpiOutputInput" class="block text-[11px] font-bold text-slate-300 mb-1">الإنتاج (Output)</label>
+              <input id="kpiOutputInput" type="number" required placeholder="320000" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label for="kpiLpchInput" class="block text-[11px] font-bold text-slate-300 mb-1">متوسط المكن (LPCH)</label>
+              <input id="kpiLpchInput" type="number" required placeholder="1180" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="kpiScrapKgInput" class="block text-[11px] font-bold text-slate-300 mb-1">الإسكراب (كجم)</label>
+              <input id="kpiScrapKgInput" type="text" required placeholder="26.5" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label for="kpiScrapPctInput" class="block text-[11px] font-bold text-slate-300 mb-1">نسبة الإسكراب (%)</label>
+              <input id="kpiScrapPctInput" type="text" required placeholder="0.09" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/70 cursor-pointer">
+            <input id="kpiBroadcastCheck" type="checkbox" checked class="w-4 h-4 accent-sky-500" />
+            <span class="text-xs font-bold text-slate-200">✈️ إرسال التارجت تلقائياً للفريق على تيليجرام</span>
+          </label>
+          <button id="saveKpiBtn" type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-sm transition">
+            حفظ التارجت الآن
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Worker Full Profile Modal -->
+    <div id="workerProfileModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2.5">
+      <div class="w-full max-w-md max-h-[86vh] flex flex-col rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 shrink-0">
+          <div class="min-w-0">
+            <h2 id="wpName" class="text-sm font-extrabold text-white truncate">ملف العامل</h2>
+            <p id="wpMeta" class="text-[11px] text-slate-400 truncate"></p>
+          </div>
+          <button id="closeWpBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center shrink-0">✕</button>
+        </div>
+        <div id="wpBody" class="p-4 overflow-y-auto space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- In-Page Toast -->
+    <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-3 rounded-xl shadow-2xl border text-xs font-bold text-center transition-all"></div>
+  </div>
+
+  <script>
+    (function () {
+      const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbyEv9eANr78wHmeoXTAsmVaf3WirH2K98tm2k4mZfcCHGWkknfjCjlSpfw--IBxLsJ5cg/exec";
+
+      function parseLocNum(val) {
+        if (typeof val === "number") return isNaN(val) ? 0 : val;
+        let s = String(val === null || val === undefined ? "" : val).trim();
+        if (!s) return 0;
+        const ar = "٠١٢٣٤٥٦٧٨٩";
+        for (let i = 0; i < 10; i++) s = s.split(ar[i]).join(String(i));
+        s = s.replace(/٫/g, ".").replace(/٬/g, "").replace(/%/g, "").replace(/,/g, ".");
+        const n = parseFloat(s.replace(/[^0-9.-]/g, ""));
+        return isNaN(n) ? 0 : n;
+      }
+
+      const DEMO_DATA = {
+        year: "2026",
+        month: "2026-12",
+        tomorrow: "2026-12-21",
+        kpi: [
+          { date: "2026-12-12", week: "WK:51", output: 276671, lpch: 1013, scrapKg: 28.9, scrapPct: 0.10 },
+          { date: "2026-12-13", week: "WK:51", output: 335254, lpch: 1228, scrapKg: 28.4, scrapPct: 0.08 },
+          { date: "2026-12-14", week: "WK:51", output: 297151, lpch: 1088, scrapKg: 24.4, scrapPct: 0.08 },
+          { date: "2026-12-15", week: "WK:51", output: 354274, lpch: 1298, scrapKg: 29.45, scrapPct: 0.08 },
+          { date: "2026-12-16", week: "WK:51", output: 256418, lpch: 990, scrapKg: 30.5, scrapPct: 0.12 }
+        ],
+        employees: [
+          { code: "2620", name: "Mohamed Ahmed Hassan Elsayed", pos: "T.L", role: "Admin", hasTelegram: true, absCount: 0, compCount: 1, defCount: 0 },
+          { code: "2282", name: "Mohamed abdelrahman Diadamony", pos: "STAFF", role: "ShiftLeader", hasTelegram: false, absCount: 0, compCount: 0, defCount: 0 },
+          { code: "1864", name: "Eslam Mahgoub Abdelhameed Ebrahim", pos: "MLS", role: "Supervisor", hasTelegram: true, absCount: 0, compCount: 0, defCount: 0 },
+          { code: "2613", name: "Ahmed Shalby Elsayed Taha", pos: "S.L", role: "Supervisor", hasTelegram: false, absCount: 0, compCount: 0, defCount: 1 },
+          { code: "2700", name: "Yossif Elsayed Ahmed Ewas", pos: "COVER", role: "Supervisor", hasTelegram: true, absCount: 1, compCount: 1, defCount: 0 },
+          { code: "2670", name: "Belal Ahmed Hassan Mohamed", pos: "DB01", role: "User", hasTelegram: true, absCount: 1, compCount: 2, defCount: 1 },
+          { code: "4293", name: "Ahmed Abdelbadea Hassan Mohamed Hassanin", pos: "KX01", role: "User", hasTelegram: true, absCount: 0, compCount: 1, defCount: 0 },
+          { code: "3872", name: "Sami Ismail Amin Ismail Ebada", pos: "KItter", role: "User", hasTelegram: true, absCount: 0, compCount: 4, defCount: 0 },
+          { code: "2778", name: "Bahaa Mohamed Rashad Elsayed Mohamed", pos: "kx04", role: "User", hasTelegram: false, absCount: 2, compCount: 0, defCount: 2 },
+          { code: "123", name: "Test", pos: "Test", role: "User", hasTelegram: true, absCount: 0, compCount: 0, defCount: 0 }
+        ],
+        requests: [
+          { id: "REQ-901245", code: "2670", name: "Belal Ahmed Hassan Mohamed", pos: "DB01", date: "2026-12-21", days: 1, status: "مقبول", reason: "إجازة اعتيادي", leaveType: "اعتيادي" },
+          { id: "REQ-901246", code: "4293", name: "Ahmed Abdelbadea Hassan Mohamed Hassanin", pos: "KX01", date: "2026-12-21", days: 1, status: "معلق", reason: "مشوار شخصي", leaveType: "عارضة" },
+          { id: "REQ-901210", code: "3872", name: "Sami Ismail Amin Ismail Ebada", pos: "KItter", date: "2026-12-22", days: 1, status: "معلق", reason: "ظروف عائلية", leaveType: "اعتيادي" }
+        ],
+        tomorrowLeaves: [
+          { code: "2670", name: "Belal Ahmed Hassan Mohamed", pos: "DB01", status: "مقبول", leaveType: "اعتيادي" },
+          { code: "4293", name: "Ahmed Abdelbadea Hassan Mohamed Hassanin", pos: "KX01", status: "معلق", leaveType: "عارضة" }
+        ],
+        calendarLeaves: [
+          { id: "REQ-901245", code: "2670", name: "Belal Ahmed Hassan Mohamed", pos: "DB01", date: "2026-12-21", status: "مقبول", leaveType: "اعتيادي" },
+          { id: "REQ-901246", code: "4293", name: "Ahmed Abdelbadea Hassan Mohamed Hassanin", pos: "KX01", date: "2026-12-21", status: "معلق", leaveType: "عارضة" },
+          { id: "REQ-901210", code: "3872", name: "Sami Ismail Amin Ismail Ebada", pos: "KItter", date: "2026-12-22", status: "معلق", leaveType: "اعتيادي" }
+        ],
+        blockedDates: [
+          { date: "2026-12-15", status: "كومبليت", reason: "بقرار الإدارة", by: "Mohamed Ahmed Hassan Elsayed" }
+        ],
+        coverCount: 6,
+        redFlags: {
+          absences: [
+            { code: "3650", name: "Mahmoud Mohamed Mahmoud Al-Demerdash", pos: "مرضي", count: 8, lastDate: "2026-01-28" },
+            { code: "3907", name: "Mohamed AbdEl-Ghani Mohamed Ahmed", pos: "TW04", count: 4, lastDate: "2026-05-14" },
+            { code: "2778", name: "Bahaa Mohamed Rashad Elsayed Mohamed", pos: "kx04", count: 2, lastDate: "2026-04-15" }
+          ],
+          compliance: [
+            { code: "3872", name: "Sami Ismail Amin Ismail Ebada", pos: "KItter", count: 4, lastDate: "2026-03-28" },
+            { code: "3907", name: "Mohamed AbdEl-Ghani Mohamed Ahmed", pos: "TW04", count: 3, lastDate: "2026-05-16" },
+            { code: "2670", name: "Belal Ahmed Hassan Mohamed", pos: "DB01", count: 2, lastDate: "2026-05-11" }
+          ],
+          defects: [
+            { code: "3210", name: "Ahmed Ibrahim Ahmed Ibrahim", pos: "Twist:02", count: 3, lastDate: "2026-04-18" },
+            { code: "2778", name: "Bahaa Mohamed Rashad Elsayed Mohamed", pos: "kx04", count: 2, lastDate: "2026-02-15" },
+            { code: "4857", name: "Abdel Rahman Badr El Din Ismail", pos: "Kx :34", count: 2, lastDate: "2026-07-13" }
+          ]
+        },
+        myRecord: {
+          absences: [{ id: "ABS-LP-210", date: "2026-06-14", note: "غياب بدون إذن", by: "Admin" }],
+          compliance: [
+            { id: "CMP-LP-1", date: "2026-01-01", note: "عدم وضع المزيتة أسفل شريط الترامل", by: "mohamed" },
+            { id: "CMP-LP-200", date: "2026-05-11", note: "خروج الليد من العجل أثناء التشغيل", by: "karim" }
+          ],
+          defects: [{ id: "DEF-LP-219", date: "2026-07-07", note: "[Red Card] Strands Out", by: "Mahmoud Nagah" }]
+        }
+      };
+
+      function loadPref(key, fallback) {
+        try { const v = localStorage.getItem(key); return v !== null ? v : fallback; } catch (e) { return fallback; }
+      }
+      function savePref(key, val) {
+        try { localStorage.setItem(key, String(val)); } catch (e) {}
+      }
+
+      const tgWebApp = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+      let detectedTgUserId = "";
+      if (tgWebApp) {
+        try {
+          tgWebApp.ready();
+          tgWebApp.expand();
+          if (tgWebApp.initDataUnsafe && tgWebApp.initDataUnsafe.user && tgWebApp.initDataUnsafe.user.id) {
+            detectedTgUserId = String(tgWebApp.initDataUnsafe.user.id);
+          }
+        } catch (e) {}
+      }
+
+      // PWA Install prompt handler
+      let deferredInstallPrompt = null;
+      window.addEventListener("beforeinstallprompt", (ev) => {
+        ev.preventDefault();
+        deferredInstallPrompt = ev;
+        const btn = document.getElementById("installAppBtn");
+        if (btn) {
+          btn.classList.remove("hidden");
+          btn.classList.add("flex");
+        }
+      });
+
+      const state = {
+        liveMode: Boolean(detectedTgUserId) || loadPref("shifta_live", "0") === "1",
+        apiUrl: loadPref("shifta_api_url", DEFAULT_API_URL),
+        loginCode: loadPref("shifta_code", "2620"),
+        loginPhone: loadPref("shifta_phone", "01020591157"),
+        previewRole: "leader",
+        activeTab: "home",
+        leavesSubTab: "requests", // "requests" | "calendar"
+        selectedCalDate: "2026-12-21",
+        leaveFilter: "معلق",
+        alertFilter: "all",
+        quickLogType: "absence", // "absence" | "compliance" | "defect" | "leave"
+        mgrLeaveType: "اعتيادي",
+        workerLeaveType: "اعتيادي",
+        empSearch: "",
+        dirSearch: "",
+        loading: false,
+        data: JSON.parse(JSON.stringify(DEMO_DATA)),
+        user: { code: "2620", name: "Mohamed Ahmed Hassan Elsayed", role: "Admin", position: "T.L", isLeader: true, isManager: true }
+      };
+
+      let lpchChartInst = null;
+      let scrapChartInst = null;
+      let toastTimer = null;
+
+      function showToast(msg, tone) {
+        const box = document.getElementById("toastBox");
+        if (!box) return;
+        const colors = tone === "error"
+          ? "bg-rose-950/95 border-rose-500/50 text-rose-100"
+          : (tone === "warn" ? "bg-amber-950/95 border-amber-500/50 text-amber-100" : "bg-emerald-950/95 border-emerald-500/50 text-emerald-100");
+        box.className = "fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-3 rounded-xl shadow-2xl border text-xs font-bold text-center transition-all " + colors;
+        box.textContent = msg;
+        box.classList.remove("hidden");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => box.classList.add("hidden"), 3500);
+      }
+
+      function escapeHtml(str) {
+        return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+      function formatNum(n) { return (Number(n) || 0).toLocaleString("en-US"); }
+      function destroyCharts() {
+        if (lpchChartInst) { lpchChartInst.destroy(); lpchChartInst = null; }
+        if (scrapChartInst) { scrapChartInst.destroy(); scrapChartInst = null; }
+      }
+
+      function getCurrentUser() {
+        if (state.liveMode) return state.user;
+        if (state.previewRole === "worker") {
+          return { code: "2670", name: "Belal Ahmed Hassan Mohamed", role: "User", position: "DB01", isLeader: false, isManager: false };
+        }
+        return { code: "2620", name: "Mohamed Ahmed Hassan Elsayed", role: "Admin", position: "T.L", isLeader: true, isManager: true };
+      }
+
+      async function fetchLiveBootstrap() {
+        if (!state.apiUrl) { showToast("أدخل رابط Apps Script في الإعدادات أولاً.", "error"); return; }
+        state.loading = true;
+        render();
+        try {
+          const qs = new URLSearchParams({ api: "bootstrap" });
+          if (detectedTgUserId) qs.set("tg_id", detectedTgUserId);
+          else { qs.set("code", state.loginCode); qs.set("phone", state.loginPhone); }
+          const resp = await fetch(state.apiUrl + "?" + qs.toString(), { method: "GET" });
+          const json = await resp.json();
+          if (!json || !json.ok) {
+            showToast((json && json.message) ? json.message : "تعذر الاتصال المباشر — تم الرجوع لوضع المعاينة.", "warn");
+            state.liveMode = false;
+            savePref("shifta_live", "0");
+          } else {
+            state.user = json.user;
+            const normKpi = (json.kpi || []).map(r => ({
+              date: r.date,
+              week: r.week,
+              output: Math.round(parseLocNum(r.output)),
+              lpch: Math.round(parseLocNum(r.lpch)),
+              scrapKg: parseLocNum(r.scrapKg),
+              scrapPct: parseLocNum(r.scrapPct)
+            }));
+            state.data = {
+              year: json.year || "2026",
+              month: json.month || "2026-12",
+              tomorrow: json.tomorrow || "",
+              kpi: normKpi,
+              employees: json.employees || [],
+              requests: json.requests || [],
+              tomorrowLeaves: json.tomorrowLeaves || [],
+              calendarLeaves: json.calendarLeaves || [],
+              blockedDates: json.blockedDates || [],
+              coverCount: json.coverCount || 0,
+              redFlags: json.redFlags || { absences: [], compliance: [], defects: [] },
+              myRecord: json.myRecord || { absences: [], compliance: [], defects: [] }
+            };
+            if (json.tomorrow) state.selectedCalDate = json.tomorrow;
+            showToast("تم التحديث المباشر من شيت جوجل بنجاح.", "success");
+          }
+        } catch (err) {
+          showToast("تعذر الوصول للخادم المباشر الآن — التطبيق يعمل بوضع المعاينة.", "warn");
+          state.liveMode = false;
+          savePref("shifta_live", "0");
+        } finally {
+          state.loading = false;
+          render();
+        }
+      }
+
+      async function postLiveAction(payload) {
+        const bodyObj = Object.assign({}, payload, { tg_id: detectedTgUserId, code: state.loginCode, phone: state.loginPhone });
+        const resp = await fetch(state.apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(bodyObj)
+        });
+        return await resp.json();
+      }
+
+      async function openWorkerProfile(targetCode) {
+        const modal = document.getElementById("workerProfileModal");
+        const wpName = document.getElementById("wpName");
+        const wpMeta = document.getElementById("wpMeta");
+        const wpBody = document.getElementById("wpBody");
+        const emp = state.data.employees.find(e => String(e.code) === String(targetCode));
+
+        wpName.textContent = emp ? emp.name : ("عامل #" + targetCode);
+        wpMeta.textContent = emp ? `كود: ${emp.code} • ${emp.pos} • ${emp.hasTelegram ? "مربوط تيليجرام ✈️" : "غير مربوط بتيليجرام"}` : "";
+        wpBody.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">⏳ جاري تحميل ملف العامل...</div>`;
+        modal.classList.remove("hidden");
+
+        let profileData = null;
+        if (state.liveMode) {
+          try {
+            const qs = new URLSearchParams({ api: "worker_profile", target_code: targetCode });
+            if (detectedTgUserId) qs.set("tg_id", detectedTgUserId);
+            else { qs.set("code", state.loginCode); qs.set("phone", state.loginPhone); }
+            const r = await fetch(state.apiUrl + "?" + qs.toString());
+            const j = await r.json();
+            if (j && j.ok) profileData = j;
+          } catch (e) {}
+        }
+        if (!profileData) {
+          const wLeaves = state.data.requests.filter(r => String(r.code) === String(targetCode));
+          profileData = {
+            year: state.data.year,
+            leaves: wLeaves,
+            absences: state.data.myRecord.absences.slice(0, emp ? (emp.absCount || 0) : 0),
+            compliance: state.data.myRecord.compliance.slice(0, emp ? (emp.compCount || 0) : 0),
+            defects: state.data.myRecord.defects.slice(0, emp ? (emp.defCount || 0) : 0)
+          };
+        }
+
+        const renderList = (title, items, emptyTxt) => `
+          <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-2">
+            <h3 class="text-xs font-extrabold text-sky-300">${title} (${items.length})</h3>
+            ${items.length === 0 ? `<p class="text-[11px] text-emerald-400">${emptyTxt}</p>` : items.map(it => `
+              <div class="p-2 rounded-lg bg-slate-900 border border-slate-800/80 text-xs">
+                <div class="flex justify-between text-[10px] text-slate-400">
+                  <span>📅 ${escapeHtml(it.date)}</span>
+                  <span>${escapeHtml(it.status || it.by || "")}</span>
+                </div>
+                <p class="text-white font-semibold mt-0.5">${escapeHtml(it.note || it.reason || it.leaveType || "-")}</p>
+              </div>
+            `).join("")}
+          </div>
+        `;
+
+        wpBody.innerHTML = `
+          <div class="grid grid-cols-4 gap-1.5 text-center">
+            <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
+              <p class="text-[10px] text-slate-400">إجازات</p>
+              <p class="text-base font-extrabold text-sky-400">${profileData.leaves.length}</p>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
+              <p class="text-[10px] text-slate-400">غياب</p>
+              <p class="text-base font-extrabold ${profileData.absences.length >= 2 ? "text-rose-400" : "text-white"}">${profileData.absences.length}</p>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
+              <p class="text-[10px] text-slate-400">تصوير</p>
+              <p class="text-base font-extrabold ${profileData.compliance.length >= 2 ? "text-amber-300" : "text-white"}">${profileData.compliance.length}</p>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
+              <p class="text-[10px] text-slate-400">دفكت</p>
+              <p class="text-base font-extrabold ${profileData.defects.length >= 2 ? "text-orange-400" : "text-white"}">${profileData.defects.length}</p>
+            </div>
+          </div>
+          ${renderList("🌴 إجازات " + profileData.year, profileData.leaves, "✅ لا توجد إجازات مسجلة.")}
+          ${renderList("🚫 غياب بدون إذن", profileData.absences, "✅ صفر غياب بدون إذن.")}
+          ${renderList("📸 كومبلاينس / تصوير", profileData.compliance, "✅ صفر مخالفات كومبلاينس.")}
+          ${renderList("🔧 دفكتات جودة", profileData.defects, "✅ صفر دفكتات جودة.")}
+        `;
+      }
+
+      function renderHeaderAndNav() {
+        const user = getCurrentUser();
+        const badge = document.getElementById("modeBadge");
+        const sub = document.getElementById("userSubtitle");
+        const switcher = document.getElementById("roleSwitcherBar");
+        const lBtn = document.getElementById("switchLeaderBtn");
+        const wBtn = document.getElementById("switchWorkerBtn");
+
+        sub.textContent = `${user.name} • ${user.position} (${user.code})`;
+        if (state.liveMode) {
+          badge.textContent = "مباشر Live";
+          badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0";
+          switcher.classList.add("hidden");
+        } else {
+          badge.textContent = "معاينة";
+          badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0";
+          switcher.classList.remove("hidden");
+          lBtn.className = state.previewRole === "leader" ? "py-1.5 text-xs font-bold rounded-lg transition bg-sky-600 text-white" : "py-1.5 text-xs font-bold rounded-lg transition text-slate-400 hover:text-white";
+          wBtn.className = state.previewRole === "worker" ? "py-1.5 text-xs font-bold rounded-lg transition bg-emerald-600 text-white" : "py-1.5 text-xs font-bold rounded-lg transition text-slate-400 hover:text-white";
+        }
+
+        const nav = document.getElementById("bottomNav");
+        const pendingCount = state.data.requests.filter(r => r.status === "معلق").length;
+        const totalAlerts = state.data.redFlags.absences.length + state.data.redFlags.compliance.length + state.data.redFlags.defects.length;
+
+        const tabs = user.isManager ? [
+          { id: "home", icon: "📊", label: "الرئيسية" },
+          { id: "leaves", icon: "📅", label: "الإجازات", badge: pendingCount > 0 ? pendingCount : "" },
+          { id: "log", icon: "✍️", label: "تسجيل" },
+          { id: "workers", icon: "👷", label: "العمال" },
+          { id: "alerts", icon: "🚨", label: "الإنذارات", badge: totalAlerts > 0 ? totalAlerts : "" }
+        ] : [
+          { id: "worker_leave", icon: "📅", label: "طلب إجازة" },
+          { id: "worker_record", icon: "📋", label: "سجلي" },
+          { id: "worker_kpi", icon: "🎯", label: "التارجت" }
+        ];
+
+        if (!tabs.some(t => t.id === state.activeTab)) state.activeTab = tabs[0].id;
+
+        nav.className = `bottom-nav fixed bottom-0 w-full max-w-md z-30 px-1.5 py-2 grid gap-1 ${tabs.length === 5 ? "grid-cols-5" : "grid-cols-3"}`;
+        nav.innerHTML = tabs.map(t => {
+          const active = state.activeTab === t.id;
+          return `
+            <button type="button" data-tab="${t.id}" class="nav-tab-btn relative flex flex-col items-center justify-center py-1 rounded-xl transition ${active ? "text-sky-400 bg-sky-500/10 font-extrabold" : "text-slate-400 hover:text-slate-200"}">
+              <span class="text-base leading-none">${t.icon}</span>
+              <span class="text-[10px] mt-1">${t.label}</span>
+              ${t.badge ? `<span class="absolute top-0 left-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">${t.badge}</span>` : ""}
+            </button>
+          `;
+        }).join("");
+
+        nav.querySelectorAll(".nav-tab-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.activeTab = btn.getAttribute("data-tab");
+            render();
+          });
+        });
+      }
+
+      function renderLeaderHome(container) {
+        const kpi = state.data.kpi || [];
+        const avgLpch = kpi.length ? Math.round(kpi.reduce((s, r) => s + parseLocNum(r.lpch), 0) / kpi.length) : 0;
+        const totalOut = kpi.reduce((s, r) => s + parseLocNum(r.output), 0);
+        const avgScrap = kpi.length ? (kpi.reduce((s, r) => s + parseLocNum(r.scrapPct), 0) / kpi.length).toFixed(2) : "0.00";
+        const pendingCount = state.data.requests.filter(r => r.status === "معلق").length;
+        const latestWeek = kpi.length ? (kpi[kpi.length - 1].week || "WK:51") : "WK:51";
+
+        container.innerHTML = `
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="glass-card rounded-2xl p-3.5">
+              <div class="flex items-center justify-between text-xs text-slate-400">
+                <span>متوسط LPCH</span>
+                <span class="text-sky-400 font-bold">${escapeHtml(latestWeek)}</span>
+              </div>
+              <p class="text-2xl font-extrabold text-white mt-1">${formatNum(avgLpch)}</p>
+              <p class="text-[11px] text-emerald-400 mt-0.5">آخر ${kpi.length} أيام مسجلة</p>
+            </div>
+            <div class="glass-card rounded-2xl p-3.5">
+              <div class="flex items-center justify-between text-xs text-slate-400">
+                <span>إجمالي Output</span>
+                <span>⚙️</span>
+              </div>
+              <p class="text-xl font-extrabold text-white mt-1">${formatNum(totalOut)}</p>
+              <p class="text-[11px] text-sky-400 mt-0.5">إنتاج الشفت</p>
+            </div>
+            <div class="glass-card rounded-2xl p-3.5">
+              <div class="flex items-center justify-between text-xs text-slate-400">
+                <span>متوسط الإسكراب</span>
+                <span>♻️</span>
+              </div>
+              <p class="text-2xl font-extrabold text-amber-300 mt-1">${avgScrap}%</p>
+              <p class="text-[11px] text-slate-400 mt-0.5">نسبة الهالك اليومية</p>
+            </div>
+            <button type="button" id="goPendingCard" class="glass-card rounded-2xl p-3.5 text-right hover:border-rose-500/40 transition">
+              <div class="flex items-center justify-between text-xs text-slate-400">
+                <span>طلبات معلقة</span>
+                <span>⏳</span>
+              </div>
+              <p class="text-2xl font-extrabold ${pendingCount > 0 ? "text-rose-400" : "text-emerald-400"} mt-1">${pendingCount}</p>
+              <p class="text-[11px] text-sky-300 mt-0.5">اضغط للمراجعة ←</p>
+            </button>
+          </div>
+
+          <button type="button" id="openKpiModalBtn" class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-l from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg transition">
+            <span>🎯 تسجيل تارجت اليوم (KPI) + إرسال لتيليجرام</span>
+          </button>
+
+          <div class="glass-card rounded-2xl p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-xs font-extrabold text-white">📈 أداء المكن اليومي (LPCH)</h2>
+              <span class="text-[11px] text-slate-400">${escapeHtml(latestWeek)}</span>
+            </div>
+            <div class="relative h-48"><canvas id="lpchChart"></canvas></div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-xs font-extrabold text-white">♻️ نسبة الإسكراب اليومية (%)</h2>
+              <span class="text-[11px] text-amber-300">الهدف ≤ 0.10%</span>
+            </div>
+            <div class="relative h-44"><canvas id="scrapChart"></canvas></div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xs font-extrabold text-white">🏭 تغطية المكن — غداً (${escapeHtml(state.data.tomorrow)})</h2>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-bold">COVER: ${state.data.coverCount}</span>
+            </div>
+            ${state.data.tomorrowLeaves.length === 0
+              ? `<p class="text-xs text-emerald-400">✅ لا توجد إجازات مسجلة لغداً حتى الآن.</p>`
+              : `<div class="space-y-2">
+                  ${state.data.tomorrowLeaves.map(lv => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold text-white truncate">${escapeHtml(lv.name)}</p>
+                        <p class="text-[11px] text-slate-400">البوزيشن: <span class="text-sky-300 font-bold">${escapeHtml(lv.pos)}</span> • ${escapeHtml(lv.leaveType)}</p>
+                      </div>
+                      <span class="text-[10px] font-bold px-2 py-1 rounded-lg shrink-0 ${lv.status === "مقبول" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${escapeHtml(lv.status)}</span>
+                    </div>
+                  `).join("")}
+                </div>`
+            }
+          </div>
+        `;
+
+        document.getElementById("goPendingCard").addEventListener("click", () => {
+          state.activeTab = "leaves";
+          state.leavesSubTab = "requests";
+          state.leaveFilter = "معلق";
+          render();
+        });
+        document.getElementById("openKpiModalBtn").addEventListener("click", () => {
+          document.getElementById("kpiModal").classList.remove("hidden");
+        });
+        mountCharts(kpi);
+      }
+
+      function mountCharts(kpi) {
+        destroyCharts();
+        if (typeof Chart === "undefined") return;
+        const labels = kpi.map(r => String(r.date || "").slice(5));
+        const lpchCanvas = document.getElementById("lpchChart");
+        if (lpchCanvas) {
+          lpchChartInst = new Chart(lpchCanvas.getContext("2d"), {
+            type: "bar",
+            data: {
+              labels: labels,
+              datasets: [{
+                label: "LPCH",
+                data: kpi.map(r => parseLocNum(r.lpch)),
+                backgroundColor: "rgba(56, 189, 248, 0.72)",
+                borderColor: "#38bdf8",
+                borderWidth: 1.5,
+                borderRadius: 8
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } },
+                y: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(148,163,184,0.1)" } }
+              }
+            }
+          });
+        }
+        const scrapCanvas = document.getElementById("scrapChart");
+        if (scrapCanvas) {
+          const scrapVals = kpi.map(r => parseLocNum(r.scrapPct));
+          const maxScrap = Math.max(0.16, ...scrapVals.map(v => v * 1.25));
+          scrapChartInst = new Chart(scrapCanvas.getContext("2d"), {
+            type: "line",
+            data: {
+              labels: labels,
+              datasets: [{
+                label: "Scrap %",
+                data: scrapVals,
+                borderColor: "#fbbf24",
+                backgroundColor: "rgba(251, 191, 36, 0.16)",
+                fill: true,
+                tension: 0.35,
+                pointRadius: 4,
+                pointBackgroundColor: "#fbbf24"
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } },
+                y: {
+                  beginAtZero: true,
+                  suggestedMax: Number(maxScrap.toFixed(2)),
+                  ticks: { color: "#94a3b8", font: { size: 10 }, callback: v => Number(v).toFixed(2) + "%" },
+                  grid: { color: "rgba(148,163,184,0.1)" }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      function renderLeaderLeaves(container) {
+        const user = getCurrentUser();
+        const subTabsHtml = `
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
+            <button type="button" id="subReqBtn" class="py-1.5 text-xs font-bold rounded-lg transition ${state.leavesSubTab === "requests" ? "bg-sky-600 text-white" : "text-slate-400"}">⏳ طلبات الإجازة</button>
+            <button type="button" id="subCalBtn" class="py-1.5 text-xs font-bold rounded-lg transition ${state.leavesSubTab === "calendar" ? "bg-sky-600 text-white" : "text-slate-400"}">📆 تقويم الشهر</button>
+          </div>
+        `;
+
+        if (state.leavesSubTab === "calendar") {
+          const ym = state.data.month || "2026-12";
+          const [yr, mo] = ym.split("-").map(Number);
+          const daysInMonth = new Date(yr, mo, 0).getDate();
+          const blockedSet = new Set((state.data.blockedDates || []).map(b => b.date));
+          const leavesByDay = {};
+          (state.data.calendarLeaves || []).forEach(lv => {
+            if (!leavesByDay[lv.date]) leavesByDay[lv.date] = [];
+            leavesByDay[lv.date].push(lv);
+          });
+          const selDate = state.selectedCalDate || `${ym}-01`;
+          const selLeaves = leavesByDay[selDate] || [];
+          const isSelBlocked = blockedSet.has(selDate);
+
+          let cellsHtml = "";
+          for (let d = 1; d <= daysInMonth; d++) {
+            const ds = `${yr}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            const cnt = (leavesByDay[ds] || []).length;
+            const blk = blockedSet.has(ds);
+            const active = ds === selDate;
+            cellsHtml += `
+              <button type="button" data-calday="${ds}" class="cal-day-btn relative h-11 rounded-xl border text-xs font-bold flex flex-col items-center justify-center transition ${active ? "bg-sky-600 border-sky-400 text-white" : (blk ? "bg-rose-950/60 border-rose-500/40 text-rose-200" : "bg-slate-900/90 border-slate-800 text-slate-200")}">
+                <span>${d}</span>
+                ${blk ? `<span class="text-[8px] text-rose-300">🔒</span>` : (cnt > 0 ? `<span class="text-[9px] text-sky-300 font-extrabold">${cnt}</span>` : "")}
+              </button>
+            `;
+          }
+
+          container.innerHTML = `
+            ${subTabsHtml}
+            <div class="glass-card rounded-2xl p-3.5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-xs font-extrabold text-white">📆 تقويم شهر ${escapeHtml(ym)}</h2>
+                <span class="text-[10px] text-slate-400">🔒 = يوم مقفول (كومبليت)</span>
+              </div>
+              <div class="grid grid-cols-7 gap-1.5">${cellsHtml}</div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-xs font-extrabold text-white">تفاصيل يوم ${escapeHtml(selDate)}</h3>
+                  <p class="text-[11px] ${isSelBlocked ? "text-rose-400" : "text-emerald-400"}">${isSelBlocked ? "🔒 هذا اليوم مقفول (كومبليت)" : "🔓 اليوم متاح للإجازات"}</p>
+                </div>
+                ${user.isLeader ? `
+                  <button type="button" id="toggleBlockBtn" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${isSelBlocked ? "bg-emerald-600 hover:bg-emerald-500 text-white" : "bg-rose-600 hover:bg-rose-500 text-white"}">
+                    ${isSelBlocked ? "🔓 فتح اليوم" : "🔒 قفل (كومبليت)"}
+                  </button>
+                ` : ""}
+              </div>
+              ${selLeaves.length === 0
+                ? `<p class="text-xs text-slate-400">لا توجد إجازات مسجلة في هذا اليوم.</p>`
+                : selLeaves.map(lv => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                      <div class="min-w-0">
+                        <p class="text-xs font-bold text-white truncate">${escapeHtml(lv.name)}</p>
+                        <p class="text-[11px] text-slate-400">${escapeHtml(lv.pos)} • ${escapeHtml(lv.leaveType)}</p>
+                      </div>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg ${lv.status === "مقبول" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${escapeHtml(lv.status)}</span>
+                    </div>
+                  `).join("")
+              }
+            </div>
+          `;
+
+          document.getElementById("subReqBtn").addEventListener("click", () => { state.leavesSubTab = "requests"; render(); });
+          document.getElementById("subCalBtn").addEventListener("click", () => { state.leavesSubTab = "calendar"; render(); });
+          container.querySelectorAll(".cal-day-btn").forEach(btn => {
+            btn.addEventListener("click", () => { state.selectedCalDate = btn.getAttribute("data-calday"); render(); });
+          });
+          const blkBtn = document.getElementById("toggleBlockBtn");
+          if (blkBtn) {
+            blkBtn.addEventListener("click", async () => {
+              if (state.liveMode) {
+                blkBtn.disabled = true;
+                try {
+                  const res = await postLiveAction({ webapp_action: "toggle_block_date", date: selDate });
+                  if (res && res.ok) { showToast(res.message, "success"); await fetchLiveBootstrap(); }
+                  else { showToast((res && res.message) || "تعذر التحديث", "error"); blkBtn.disabled = false; }
+                } catch (e) { showToast("خطأ في الاتصال", "error"); blkBtn.disabled = false; }
+              } else {
+                if (isSelBlocked) {
+                  state.data.blockedDates = state.data.blockedDates.filter(b => b.date !== selDate);
+                  showToast(`🔓 تم فتح يوم ${selDate}`, "success");
+                } else {
+                  state.data.blockedDates.push({ date: selDate, status: "كومبليت", reason: "بقرار الإدارة", by: user.name });
+                  showToast(`🔒 تم قفل يوم ${selDate} (كومبليت)`, "warn");
+                }
+                render();
+              }
+            });
+          }
+          return;
+        }
+
+        // Requests sub-tab
+        const filters = ["معلق", "مقبول", "مرفوض", "الكل"];
+        const list = state.data.requests.filter(r => state.leaveFilter === "الكل" ? true : r.status === state.leaveFilter);
+
+        container.innerHTML = `
+          ${subTabsHtml}
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${filters.map(f => {
+              const cnt = f === "الكل" ? state.data.requests.length : state.data.requests.filter(r => r.status === f).length;
+              return `
+                <button type="button" data-lfilter="${f}" class="lfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition ${state.leaveFilter === f ? "bg-sky-600 text-white" : "bg-slate-800/80 text-slate-300 border border-slate-700/70"}">
+                  ${f} (${cnt})
+                </button>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="space-y-2.5">
+            ${list.length === 0
+              ? `<div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">لا توجد طلبات في هذا القسم حالياً.</div>`
+              : list.map(req => {
+                  const statusStyle = req.status === "مقبول" ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                    : (req.status === "مرفوض" ? "bg-rose-500/20 text-rose-300 border-rose-500/30" : "bg-amber-500/20 text-amber-300 border-amber-500/30");
+                  return `
+                    <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                          <p class="text-sm font-extrabold text-white truncate">${escapeHtml(req.name)}</p>
+                          <p class="text-[11px] text-slate-400">كود: <span class="text-sky-300 font-bold">${escapeHtml(req.code)}</span> • ${escapeHtml(req.leaveType)} • ${escapeHtml(req.date)}</p>
+                        </div>
+                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full border shrink-0 ${statusStyle}">${escapeHtml(req.status)}</span>
+                      </div>
+                      <p class="text-xs text-slate-300 bg-slate-900/70 rounded-xl px-3 py-2 border border-slate-800">📝 ${escapeHtml(req.reason || "بدون سبب")}</p>
+                      ${(req.status === "معلق" && user.isLeader) ? `
+                        <div class="grid grid-cols-2 gap-2 pt-0.5">
+                          <button type="button" data-review-id="${escapeHtml(req.id)}" data-decision="مقبول" class="review-leave-btn py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">✅ قبول</button>
+                          <button type="button" data-review-id="${escapeHtml(req.id)}" data-decision="مرفوض" class="review-leave-btn py-2 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs transition">❌ رفض</button>
+                        </div>
+                      ` : ""}
+                    </div>
+                  `;
+                }).join("")
+            }
+          </div>
+        `;
+
+        document.getElementById("subReqBtn").addEventListener("click", () => { state.leavesSubTab = "requests"; render(); });
+        document.getElementById("subCalBtn").addEventListener("click", () => { state.leavesSubTab = "calendar"; render(); });
+        container.querySelectorAll(".lfilter-btn").forEach(btn => {
+          btn.addEventListener("click", () => { state.leaveFilter = btn.getAttribute("data-lfilter"); render(); });
+        });
+        container.querySelectorAll(".review-leave-btn").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const reqId = btn.getAttribute("data-review-id");
+            const decision = btn.getAttribute("data-decision");
+            if (state.liveMode) {
+              btn.disabled = true;
+              try {
+                const res = await postLiveAction({ webapp_action: "review_leave", reqId, decision });
+                if (res && res.ok) { showToast(res.message || "تم التحديث", "success"); await fetchLiveBootstrap(); }
+                else { showToast((res && res.message) || "خطأ", "error"); btn.disabled = false; }
+              } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); btn.disabled = false; }
+            } else {
+              const target = state.data.requests.find(r => r.id === reqId);
+              if (target) target.status = decision;
+              showToast(`تم تحديث الطلب ${reqId} إلى: ${decision}`, decision === "مقبول" ? "success" : "warn");
+              render();
+            }
+          });
+        });
+      }
+
+      function renderQuickLog(container) {
+        const user = getCurrentUser();
+        const types = [
+          { id: "absence", icon: "🚫", label: "غياب" },
+          { id: "compliance", icon: "📸", label: "تصوير" },
+          { id: "defect", icon: "🔧", label: "دفكت" }
+        ];
+        if (user.isLeader) types.push({ id: "leave", icon: "🌴", label: "إجازة" });
+
+        const q = state.empSearch.trim().toLowerCase();
+        const filteredEmps = state.data.employees.filter(e =>
+          !q || String(e.code).toLowerCase().includes(q) || String(e.name).toLowerCase().includes(q) || String(e.pos).toLowerCase().includes(q)
+        );
+
+        container.innerHTML = `
+          <div class="glass-card rounded-2xl p-4 space-y-3.5">
+            <div>
+              <h2 class="text-sm font-extrabold text-white">✍️ تسجيل فوري + إشعار تيليجرام</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">يُسجل في الشيت ويبعت إشعار فوري للعامل على تيليجرام، ويفعّل الإنذار المبكر عند ≥ 2 في السنة.</p>
+            </div>
+
+            <div class="grid ${types.length === 4 ? "grid-cols-4" : "grid-cols-3"} gap-1.5">
+              ${types.map(t => `
+                <button type="button" data-qtype="${t.id}" class="qtype-btn py-2 px-1 rounded-xl border text-center transition ${state.quickLogType === t.id ? "bg-sky-600 border-sky-400 text-white font-extrabold" : "bg-slate-900 border-slate-800 text-slate-300"}">
+                  <div class="text-base">${t.icon}</div>
+                  <div class="text-[10px] mt-0.5">${t.label}</div>
+                </button>
+              `).join("")}
+            </div>
+
+            <form id="quickLogForm" class="space-y-3">
+              <div>
+                <label for="empSearchInput" class="block text-xs font-bold text-slate-300 mb-1">بحث عن العامل (بالكود أو الاسم)</label>
+                <input id="empSearchInput" type="text" value="${escapeHtml(state.empSearch)}" placeholder="مثال: 2670 أو Belal..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+              </div>
+
+              <div>
+                <label for="empSelect" class="block text-xs font-bold text-slate-300 mb-1">اختر العامل (${filteredEmps.length})</label>
+                <select id="empSelect" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-xs text-white">
+                  ${filteredEmps.map(e => `<option value="${escapeHtml(e.code)}">${escapeHtml(e.code)} — ${escapeHtml(e.name)} (${escapeHtml(e.pos)}) ${e.hasTelegram ? "✈️" : ""}</option>`).join("")}
+                </select>
+              </div>
+
+              ${state.quickLogType === "leave" ? `
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">نوع الإجازة</label>
+                  <div class="grid grid-cols-4 gap-1.5">
+                    ${["اعتيادي", "عارضة", "مرضي", "ستوب لاين"].map(lt => `
+                      <button type="button" data-mlt="${lt}" class="mlt-btn py-2 rounded-xl border text-[10px] font-bold ${state.mgrLeaveType === lt ? "bg-emerald-600 border-emerald-400 text-white" : "bg-slate-900 border-slate-800 text-slate-300"}">${lt}</button>
+                    `).join("")}
+                  </div>
+                </div>
+              ` : ""}
+
+              <div>
+                <label for="logDateInput" class="block text-xs font-bold text-slate-300 mb-1">التاريخ</label>
+                <input id="logDateInput" type="date" value="2026-12-20" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+              </div>
+              <div>
+                <label for="logNoteInput" class="block text-xs font-bold text-slate-300 mb-1">التفاصيل / السبب</label>
+                <input id="logNoteInput" type="text" placeholder="${state.quickLogType === "leave" ? "بمعرفة الإدارة" : (state.quickLogType === "absence" ? "غياب بدون إذن" : (state.quickLogType === "compliance" ? "نوع المخالفة..." : "نوع الدفكت..."))}" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+              </div>
+
+              <button id="submitQuickLogBtn" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-l from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-lg transition">
+                ${state.quickLogType === "leave" ? "تسجيل الإجازة وإشعار العامل" : "تسجيل وإرسال الإشعار الآن"}
+              </button>
+            </form>
+          </div>
+        `;
+
+        container.querySelectorAll(".qtype-btn").forEach(btn => {
+          btn.addEventListener("click", () => { state.quickLogType = btn.getAttribute("data-qtype"); render(); });
+        });
+        container.querySelectorAll(".mlt-btn").forEach(btn => {
+          btn.addEventListener("click", () => { state.mgrLeaveType = btn.getAttribute("data-mlt"); render(); });
+        });
+        document.getElementById("empSearchInput").addEventListener("input", (ev) => {
+          state.empSearch = ev.target.value;
+          const sel = document.getElementById("empSelect");
+          const qNow = state.empSearch.trim().toLowerCase();
+          const matched = state.data.employees.filter(e => !qNow || String(e.code).toLowerCase().includes(qNow) || String(e.name).toLowerCase().includes(qNow) || String(e.pos).toLowerCase().includes(qNow));
+          sel.innerHTML = matched.map(e => `<option value="${escapeHtml(e.code)}">${escapeHtml(e.code)} — ${escapeHtml(e.name)} (${escapeHtml(e.pos)}) ${e.hasTelegram ? "✈️" : ""}</option>`).join("");
+        });
+
+        document.getElementById("quickLogForm").addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const targetCode = document.getElementById("empSelect").value;
+          const dateVal = document.getElementById("logDateInput").value;
+          const noteVal = document.getElementById("logNoteInput").value.trim();
+          if (!targetCode) { showToast("اختر العامل أولاً.", "error"); return; }
+
+          if (state.liveMode) {
+            const btn = document.getElementById("submitQuickLogBtn");
+            btn.disabled = true;
+            try {
+              const payload = state.quickLogType === "leave"
+                ? { webapp_action: "log_manager_leave", targetCode, date: dateVal, leaveType: state.mgrLeaveType, note: noteVal }
+                : { webapp_action: "quick_log", category: state.quickLogType, targetCode, date: dateVal, note: noteVal };
+              const res = await postLiveAction(payload);
+              if (res && res.ok) {
+                showToast(res.isRedFlag ? `🚨 ${res.message} — تم إرسال إنذار مبكر!` : `✅ ${res.message}`, res.isRedFlag ? "warn" : "success");
+                await fetchLiveBootstrap();
+              } else { showToast((res && res.message) || "تعذر التسجيل", "error"); btn.disabled = false; }
+            } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); btn.disabled = false; }
+          } else {
+            const emp = state.data.employees.find(e => e.code === targetCode);
+            if (state.quickLogType === "leave") {
+              state.data.requests.unshift({ id: "REQ-" + String(Date.now()).slice(-6), code: targetCode, name: emp ? emp.name : targetCode, pos: emp ? emp.pos : "-", date: dateVal, days: 1, status: "مقبول", reason: noteVal || "بمعرفة الإدارة", leaveType: state.mgrLeaveType });
+              showToast(`✅ تم تسجيل إجازة (${state.mgrLeaveType}) لـ ${emp ? emp.name : targetCode}`, "success");
+            } else {
+              const bucketKey = state.quickLogType === "absence" ? "absences" : (state.quickLogType === "compliance" ? "compliance" : "defects");
+              const list = state.data.redFlags[bucketKey];
+              const existing = list.find(x => x.code === targetCode);
+              if (existing) { existing.count += 1; existing.lastDate = dateVal; }
+              else if (emp) list.unshift({ code: emp.code, name: emp.name, pos: emp.pos, count: 2, lastDate: dateVal });
+              showToast(`🚨 تم التسجيل لـ ${emp ? emp.name : targetCode} + إشعار تيليجرام + إنذار السنة!`, "warn");
+            }
+            document.getElementById("logNoteInput").value = "";
+            render();
+          }
+        });
+      }
+
+      function renderWorkersDirectory(container) {
+        const q = state.dirSearch.trim().toLowerCase();
+        const emps = state.data.employees.filter(e =>
+          !q || String(e.code).toLowerCase().includes(q) || String(e.name).toLowerCase().includes(q) || String(e.pos).toLowerCase().includes(q)
+        );
+        const linkedCount = state.data.employees.filter(e => e.hasTelegram).length;
+
+        container.innerHTML = `
+          <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold text-white">👷 دليل وملفات العمال</h2>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-bold">تيليجرام: ${linkedCount}/${state.data.employees.length}</span>
+            </div>
+            <input id="dirSearchInput" type="text" value="${escapeHtml(state.dirSearch)}" placeholder="ابحث بالاسم أو الكود أو البوزيشن (مثال: KX01)..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div id="workersListContainer" class="space-y-2">
+            ${emps.map(e => `
+              <button type="button" data-wpcode="${escapeHtml(e.code)}" class="open-wp-btn w-full glass-card rounded-2xl p-3 text-right hover:border-sky-500/40 transition flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold text-white truncate">${escapeHtml(e.name)} ${e.hasTelegram ? "✈️" : ""}</p>
+                  <p class="text-[11px] text-slate-400">كود: <span class="text-sky-300 font-bold">${escapeHtml(e.code)}</span> • ${escapeHtml(e.pos)}</p>
+                </div>
+                <div class="flex items-center gap-1 shrink-0 text-[10px] font-bold">
+                  <span class="px-1.5 py-0.5 rounded-md ${(e.absCount || 0) >= 2 ? "bg-rose-500/25 text-rose-300" : "bg-slate-800 text-slate-400"}">🚫${e.absCount || 0}</span>
+                  <span class="px-1.5 py-0.5 rounded-md ${(e.compCount || 0) >= 2 ? "bg-amber-500/25 text-amber-300" : "bg-slate-800 text-slate-400"}">📸${e.compCount || 0}</span>
+                  <span class="px-1.5 py-0.5 rounded-md ${(e.defCount || 0) >= 2 ? "bg-orange-500/25 text-orange-300" : "bg-slate-800 text-slate-400"}">🔧${e.defCount || 0}</span>
+                </div>
+              </button>
+            `).join("")}
+          </div>
+        `;
+
+        const bindWpBtns = () => {
+          container.querySelectorAll(".open-wp-btn").forEach(btn => {
+            btn.addEventListener("click", () => openWorkerProfile(btn.getAttribute("data-wpcode")));
+          });
+        };
+        bindWpBtns();
+
+        document.getElementById("dirSearchInput").addEventListener("input", (ev) => {
+          state.dirSearch = ev.target.value;
+          const qNow = state.dirSearch.trim().toLowerCase();
+          const matched = state.data.employees.filter(e =>
+            !qNow || String(e.code).toLowerCase().includes(qNow) || String(e.name).toLowerCase().includes(qNow) || String(e.pos).toLowerCase().includes(qNow)
+          );
+          const listEl = document.getElementById("workersListContainer");
+          listEl.innerHTML = matched.map(e => `
+            <button type="button" data-wpcode="${escapeHtml(e.code)}" class="open-wp-btn w-full glass-card rounded-2xl p-3 text-right hover:border-sky-500/40 transition flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-white truncate">${escapeHtml(e.name)} ${e.hasTelegram ? "✈️" : ""}</p>
+                <p class="text-[11px] text-slate-400">كود: <span class="text-sky-300 font-bold">${escapeHtml(e.code)}</span> • ${escapeHtml(e.pos)}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0 text-[10px] font-bold">
+                <span class="px-1.5 py-0.5 rounded-md ${(e.absCount || 0) >= 2 ? "bg-rose-500/25 text-rose-300" : "bg-slate-800 text-slate-400"}">🚫${e.absCount || 0}</span>
+                <span class="px-1.5 py-0.5 rounded-md ${(e.compCount || 0) >= 2 ? "bg-amber-500/25 text-amber-300" : "bg-slate-800 text-slate-400"}">📸${e.compCount || 0}</span>
+                <span class="px-1.5 py-0.5 rounded-md ${(e.defCount || 0) >= 2 ? "bg-orange-500/25 text-orange-300" : "bg-slate-800 text-slate-400"}">🔧${e.defCount || 0}</span>
+              </div>
+            </button>
+          `).join("");
+          bindWpBtns();
+        });
+      }
+
+      function renderLeaderAlerts(container) {
+        const tabs = [
+          { id: "all", label: "الكل" },
+          { id: "absences", label: `🚫 غياب (${state.data.redFlags.absences.length})` },
+          { id: "compliance", label: `📸 تصوير (${state.data.redFlags.compliance.length})` },
+          { id: "defects", label: `🔧 دفكت (${state.data.redFlags.defects.length})` }
+        ];
+        const sections = [];
+        if (state.alertFilter === "all" || state.alertFilter === "absences") sections.push({ title: "🚫 غياب بدون إذن (≥ 2 في السنة)", unit: "يوم", color: "text-rose-400", items: state.data.redFlags.absences });
+        if (state.alertFilter === "all" || state.alertFilter === "compliance") sections.push({ title: "📸 كومبلاينس / تصوير (≥ 2 في السنة)", unit: "صورة", color: "text-amber-300", items: state.data.redFlags.compliance });
+        if (state.alertFilter === "all" || state.alertFilter === "defects") sections.push({ title: "🔧 دفكتات جودة (≥ 2 في السنة)", unit: "دفكت", color: "text-orange-400", items: state.data.redFlags.defects });
+
+        container.innerHTML = `
+          <div class="glass-card rounded-2xl p-3.5 border-rose-500/30">
+            <h2 class="text-sm font-extrabold text-white">🚨 إنذارات سنة ${escapeHtml(state.data.year)} (الحد ≥ 2)</h2>
+            <p class="text-[11px] text-slate-400 mt-0.5">اضغط على أي عامل لعرض ملفه الكامل.</p>
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${tabs.map(t => `<button type="button" data-afilter="${t.id}" class="afilter-btn px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition ${state.alertFilter === t.id ? "bg-rose-600 text-white" : "bg-slate-800/80 text-slate-300 border border-slate-700/70"}">${t.label}</button>`).join("")}
+          </div>
+          <div class="space-y-3">
+            ${sections.map(sec => `
+              <div class="glass-card rounded-2xl p-3.5 space-y-2">
+                <h3 class="text-xs font-extrabold ${sec.color}">${sec.title}</h3>
+                ${sec.items.length === 0 ? `<p class="text-xs text-emerald-400">✅ لا يوجد عمال في هذه الفئة.</p>` : sec.items.map(w => `
+                  <button type="button" data-wpcode="${escapeHtml(w.code)}" class="alert-wp-btn w-full text-right flex items-center justify-between p-2.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-slate-800 transition">
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold text-white truncate">${escapeHtml(w.name)}</p>
+                      <p class="text-[11px] text-slate-400">كود: ${escapeHtml(w.code)} • ${escapeHtml(w.pos)} • آخر تاريخ: ${escapeHtml(w.lastDate)}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-extrabold shrink-0">${w.count} ${sec.unit}</span>
+                  </button>
+                `).join("")}
+              </div>
+            `).join("")}
+          </div>
+        `;
+
+        container.querySelectorAll(".afilter-btn").forEach(btn => {
+          btn.addEventListener("click", () => { state.alertFilter = btn.getAttribute("data-afilter"); render(); });
+        });
+        container.querySelectorAll(".alert-wp-btn").forEach(btn => {
+          btn.addEventListener("click", () => openWorkerProfile(btn.getAttribute("data-wpcode")));
+        });
+      }
+
+      function renderWorkerLeave(container) {
+        const user = getCurrentUser();
+        const myReqs = state.data.requests.filter(r => String(r.code) === String(user.code));
+        container.innerHTML = `
+          <div class="glass-card rounded-2xl p-4 space-y-3.5">
+            <div>
+              <h2 class="text-sm font-extrabold text-white">📅 تقديم طلب إجازة جديد</h2>
+              <p class="text-[11px] text-slate-400 mt-0.5">يصل الطلب فوراً للقيادة ويتم إشعارك بالرد على تيليجرام.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-wtype="اعتيادي" class="wtype-btn py-2.5 rounded-xl border text-xs font-extrabold ${state.workerLeaveType === "اعتيادي" ? "bg-emerald-600 border-emerald-400 text-white" : "bg-slate-900 border-slate-800 text-slate-300"}">🌴 اعتيادي</button>
+              <button type="button" data-wtype="عارضة" class="wtype-btn py-2.5 rounded-xl border text-xs font-extrabold ${state.workerLeaveType === "عارضة" ? "bg-amber-600 border-amber-400 text-white" : "bg-slate-900 border-slate-800 text-slate-300"}">⚡ عارضة</button>
+            </div>
+            <form id="workerLeaveForm" class="space-y-3">
+              <div>
+                <label for="wDateInput" class="block text-xs font-bold text-slate-300 mb-1">تاريخ الإجازة</label>
+                <input id="wDateInput" type="date" value="2026-12-22" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+              </div>
+              <div>
+                <label for="wReasonInput" class="block text-xs font-bold text-slate-300 mb-1">سبب الإجازة</label>
+                <input id="wReasonInput" type="text" required placeholder="اكتب السبب باختصار..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+              </div>
+              <button id="submitWorkerLeaveBtn" type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg">إرسال طلب الإجازة</button>
+            </form>
+          </div>
+          <div class="glass-card rounded-2xl p-4 space-y-2.5">
+            <h3 class="text-xs font-extrabold text-slate-200">🗂️ طلبات إجازاتي الأخيرة</h3>
+            ${myReqs.length === 0 ? `<p class="text-xs text-slate-400">لا توجد طلبات مسجلة بعد.</p>` : myReqs.map(r => `
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                <div>
+                  <p class="text-xs font-bold text-white">${escapeHtml(r.date)} • ${escapeHtml(r.leaveType)}</p>
+                  <p class="text-[11px] text-slate-400">${escapeHtml(r.reason)}</p>
+                </div>
+                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${r.status === "مقبول" ? "bg-emerald-500/20 text-emerald-300" : (r.status === "مرفوض" ? "bg-rose-500/20 text-rose-300" : "bg-amber-500/20 text-amber-300")}">${escapeHtml(r.status)}</span>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        container.querySelectorAll(".wtype-btn").forEach(btn => {
+          btn.addEventListener("click", () => { state.workerLeaveType = btn.getAttribute("data-wtype"); render(); });
+        });
+        document.getElementById("workerLeaveForm").addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const dateVal = document.getElementById("wDateInput").value;
+          const reasonVal = document.getElementById("wReasonInput").value.trim();
+          if (state.liveMode) {
+            const btn = document.getElementById("submitWorkerLeaveBtn");
+            btn.disabled = true;
+            try {
+              const res = await postLiveAction({ webapp_action: "submit_leave", date: dateVal, leaveType: state.workerLeaveType, reason: reasonVal });
+              if (res && res.ok) { showToast(res.message || "تم الإرسال", "success"); await fetchLiveBootstrap(); }
+              else { showToast((res && res.message) || "خطأ", "error"); btn.disabled = false; }
+            } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); btn.disabled = false; }
+          } else {
+            state.data.requests.unshift({ id: "REQ-" + String(Date.now()).slice(-6), code: user.code, name: user.name, pos: user.position, date: dateVal, days: 1, status: "معلق", reason: reasonVal, leaveType: state.workerLeaveType });
+            showToast(`✅ تم إرسال طلب إجازة (${state.workerLeaveType}) بتاريخ ${dateVal}`, "success");
+            render();
+          }
+        });
+      }
+
+      function renderWorkerRecord(container) {
+        const rec = state.data.myRecord;
+        container.innerHTML = `
+          <div class="grid grid-cols-3 gap-2">
+            <div class="glass-card rounded-2xl p-3 text-center"><p class="text-[11px] text-slate-400">🚫 غياب</p><p class="text-xl font-extrabold ${rec.absences.length >= 2 ? "text-rose-400" : "text-white"} mt-1">${rec.absences.length}</p></div>
+            <div class="glass-card rounded-2xl p-3 text-center"><p class="text-[11px] text-slate-400">📸 تصوير</p><p class="text-xl font-extrabold ${rec.compliance.length >= 2 ? "text-amber-300" : "text-white"} mt-1">${rec.compliance.length}</p></div>
+            <div class="glass-card rounded-2xl p-3 text-center"><p class="text-[11px] text-slate-400">🔧 دفكت</p><p class="text-xl font-extrabold ${rec.defects.length >= 2 ? "text-orange-400" : "text-white"} mt-1">${rec.defects.length}</p></div>
+          </div>
+          ${[
+            { title: "🚫 سجل الغياب بدون إذن (" + state.data.year + ")", items: rec.absences },
+            { title: "📸 سجل الكومبلاينس (" + state.data.year + ")", items: rec.compliance },
+            { title: "🔧 سجل الدفكتات (" + state.data.year + ")", items: rec.defects }
+          ].map(sec => `
+            <div class="glass-card rounded-2xl p-3.5 space-y-2">
+              <h3 class="text-xs font-extrabold text-sky-300">${sec.title}</h3>
+              ${sec.items.length === 0 ? `<p class="text-xs text-emerald-400">✅ سجل نظيف — لا توجد ملاحظات.</p>` : sec.items.map(it => `
+                <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <div class="flex justify-between text-[11px] text-slate-400"><span>📅 ${escapeHtml(it.date)}</span><span>✍️ ${escapeHtml(it.by)}</span></div>
+                  <p class="text-xs font-bold text-white mt-1">${escapeHtml(it.note)}</p>
+                </div>
+              `).join("")}
+            </div>
+          `).join("")}
+        `;
+      }
+
+      function renderWorkerKpi(container) {
+        const kpi = state.data.kpi || [];
+        const latest = kpi.length ? kpi[kpi.length - 1] : { date: "-", output: 0, lpch: 0, scrapPct: 0, week: "WK:51" };
+        container.innerHTML = `
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-extrabold text-white">🎯 آخر تارجت لشيفت A</h2>
+              <span class="text-[11px] text-sky-300 font-bold">${escapeHtml(latest.date)}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><p class="text-[10px] text-slate-400">Output</p><p class="text-sm font-extrabold text-white mt-0.5">${formatNum(latest.output)}</p></div>
+              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><p class="text-[10px] text-slate-400">LPCH</p><p class="text-sm font-extrabold text-sky-400 mt-0.5">${formatNum(latest.lpch)}</p></div>
+              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><p class="text-[10px] text-slate-400">Scrap %</p><p class="text-sm font-extrabold text-amber-300 mt-0.5">${parseLocNum(latest.scrapPct).toFixed(2)}%</p></div>
+            </div>
+          </div>
+          <div class="glass-card rounded-2xl p-4">
+            <h3 class="text-xs font-extrabold text-white mb-2">📈 تطور الـ LPCH خلال ${escapeHtml(latest.week || "الأسبوع")}</h3>
+            <div class="relative h-52"><canvas id="lpchChart"></canvas></div>
+          </div>
+        `;
+        mountCharts(kpi);
+      }
+
+      function render() {
+        renderHeaderAndNav();
+        const main = document.getElementById("mainContent");
+        if (!main) return;
+        destroyCharts();
+        if (state.loading) {
+          main.innerHTML = `<div class="glass-card rounded-2xl p-8 text-center space-y-2"><div class="text-2xl animate-spin inline-block">⏳</div><p class="text-sm font-bold text-white">جاري مزامنة البيانات مع شيت جوجل...</p></div>`;
+          return;
+        }
+        const user = getCurrentUser();
+        if (user.isManager) {
+          if (state.activeTab === "home") renderLeaderHome(main);
+          else if (state.activeTab === "leaves") renderLeaderLeaves(main);
+          else if (state.activeTab === "log") renderQuickLog(main);
+          else if (state.activeTab === "workers") renderWorkersDirectory(main);
+          else if (state.activeTab === "alerts") renderLeaderAlerts(main);
+        } else {
+          if (state.activeTab === "worker_leave") renderWorkerLeave(main);
+          else if (state.activeTab === "worker_record") renderWorkerRecord(main);
+          else if (state.activeTab === "worker_kpi") renderWorkerKpi(main);
+        }
+      }
+
+      // Global static listeners
+      document.getElementById("installAppBtn").addEventListener("click", async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        document.getElementById("installAppBtn").classList.add("hidden");
+      });
+      document.getElementById("switchLeaderBtn").addEventListener("click", () => { state.previewRole = "leader"; state.activeTab = "home"; render(); });
+      document.getElementById("switchWorkerBtn").addEventListener("click", () => { state.previewRole = "worker"; state.activeTab = "worker_leave"; render(); });
+      document.getElementById("refreshBtn").addEventListener("click", () => {
+        if (state.liveMode) fetchLiveBootstrap();
+        else { showToast("تم تحديث بيانات المعاينة.", "success"); render(); }
+      });
+
+      const settingsModal = document.getElementById("settingsModal");
+      document.getElementById("settingsBtn").addEventListener("click", () => {
+        document.getElementById("liveModeToggle").checked = state.liveMode;
+        document.getElementById("apiUrlInput").value = state.apiUrl;
+        document.getElementById("loginCodeInput").value = state.loginCode;
+        document.getElementById("loginPhoneInput").value = state.loginPhone;
+        document.getElementById("tgDetectedHint").textContent = detectedTgUserId
+          ? `✈️ تم التعرف على حساب تيليجرام تلقائياً (ID: ${detectedTgUserId})`
+          : "📱 عند فتح التطبيق داخل تيليجرام يتم تسجيل الدخول تلقائياً بدون كتابة الكود.";
+        settingsModal.classList.remove("hidden");
+      });
+      document.getElementById("closeSettingsBtn").addEventListener("click", () => settingsModal.classList.add("hidden"));
+      document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+        state.liveMode = document.getElementById("liveModeToggle").checked;
+        state.apiUrl = document.getElementById("apiUrlInput").value.trim() || DEFAULT_API_URL;
+        state.loginCode = document.getElementById("loginCodeInput").value.trim();
+        state.loginPhone = document.getElementById("loginPhoneInput").value.trim();
+        savePref("shifta_live", state.liveMode ? "1" : "0");
+        savePref("shifta_api_url", state.apiUrl);
+        savePref("shifta_code", state.loginCode);
+        savePref("shifta_phone", state.loginPhone);
+        settingsModal.classList.add("hidden");
+        if (state.liveMode) fetchLiveBootstrap();
+        else { showToast("تم التبديل لوضع المعاينة.", "success"); render(); }
+      });
+      document.getElementById("testPingBtn").addEventListener("click", async () => {
+        const url = document.getElementById("apiUrlInput").value.trim();
+        if (!url) { showToast("أدخل رابط Apps Script أولاً.", "error"); return; }
+        try {
+          const r = await fetch(url + "?api=ping");
+          const j = await r.json();
+          if (j && j.ok) showToast(`✅ الاتصال ناجح: ${j.service} (${j.version})`, "success");
+          else showToast("⚠️ تأكد من عمل Deploy New Version لكود v15.", "warn");
+        } catch (e) { showToast("⚠️ جرّب الاتصال بعد رفع الملف على Netlify.", "warn"); }
+      });
+
+      const kpiModal = document.getElementById("kpiModal");
+      document.getElementById("closeKpiModalBtn").addEventListener("click", () => kpiModal.classList.add("hidden"));
+      document.getElementById("kpiEntryForm").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const payload = {
+          webapp_action: "save_daily_kpi",
+          date: document.getElementById("kpiDateInput").value,
+          week: document.getElementById("kpiWeekInput").value.trim(),
+          output: document.getElementById("kpiOutputInput").value,
+          lpch: document.getElementById("kpiLpchInput").value,
+          scrapKg: document.getElementById("kpiScrapKgInput").value,
+          scrapPct: document.getElementById("kpiScrapPctInput").value,
+          broadcastTelegram: document.getElementById("kpiBroadcastCheck").checked
+        };
+        if (state.liveMode) {
+          const btn = document.getElementById("saveKpiBtn");
+          btn.disabled = true;
+          try {
+            const res = await postLiveAction(payload);
+            if (res && res.ok) {
+              kpiModal.classList.add("hidden");
+              showToast(res.message, "success");
+              await fetchLiveBootstrap();
+            } else { showToast((res && res.message) || "خطأ", "error"); }
+          } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); }
+          finally { btn.disabled = false; }
+        } else {
+          state.data.kpi.push({
+            date: payload.date,
+            week: payload.week,
+            output: Math.round(parseLocNum(payload.output)),
+            lpch: Math.round(parseLocNum(payload.lpch)),
+            scrapKg: parseLocNum(payload.scrapKg),
+            scrapPct: parseLocNum(payload.scrapPct)
+          });
+          kpiModal.classList.add("hidden");
+          showToast(`✅ تم حفظ تارجت ${payload.date} في المعاينة!`, "success");
+          render();
+        }
+      });
+
+      document.getElementById("closeWpBtn").addEventListener("click", () => {
+        document.getElementById("workerProfileModal").classList.add("hidden");
+      });
+
+      if (state.liveMode) fetchLiveBootstrap();
+      else render();
+    })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
