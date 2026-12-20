@@ -434,6 +434,24 @@
         }
       };
 
+      const DEMO_SHIFT_DATA = {
+        month: "2026-11",
+        monthLabel: "نوفمبر 2026",
+        currentWeek: { weekStart: "2026-12-19", endDate: "2026-12-25", shift: "" },
+        me: { code: "2670", name: "Belal Ahmed Hassan Mohamed", s2: 6, s3: 3 },
+        workers: [
+          { code: "2620", name: "Mohamed Ahmed Hassan Elsayed", pos: "T.L", shift: "", s2: 0, s3: 0 },
+          { code: "2282", name: "Mohamed abdelrahman Diadamony", pos: "STAFF", shift: "", s2: 0, s3: 0 },
+          { code: "1864", name: "Eslam Mahgoub Abdelhameed Ebrahim", pos: "MLS", shift: "", s2: 0, s3: 0 },
+          { code: "2613", name: "Ahmed Shalby Elsayed Taha", pos: "S.L", shift: "", s2: 0, s3: 0 },
+          { code: "2700", name: "Yossif Elsayed Ahmed Ewas", pos: "COVER", shift: "", s2: 4, s3: 2 },
+          { code: "2670", name: "Belal Ahmed Hassan Mohamed", pos: "DB01", shift: "", s2: 6, s3: 3 },
+          { code: "4293", name: "Ahmed Abdelbadea Hassan Mohamed Hassanin", pos: "KX01", shift: "", s2: 5, s3: 1 },
+          { code: "3872", name: "Sami Ismail Amin Ismail Ebada", pos: "KItter", shift: "", s2: 3, s3: 4 },
+          { code: "2778", name: "Bahaa Mohamed Rashad Elsayed Mohamed", pos: "kx04", shift: "", s2: 2, s3: 0 }
+        ]
+      };
+
       function loadPref(key, fallback) {
         try { const v = localStorage.getItem(key); return v !== null ? v : fallback; } catch (e) { return fallback; }
       }
@@ -502,6 +520,8 @@
             pendingAction: null
           }
         ],
+        shiftData: JSON.parse(JSON.stringify(DEMO_SHIFT_DATA)),
+        shiftFilter: "all",
         data: JSON.parse(JSON.stringify(DEMO_DATA)),
         user: { code: "2620", name: "Mohamed Ahmed Hassan Elsayed", role: "Admin", position: "T.L", isLeader: true, isManager: true }
       };
@@ -592,6 +612,8 @@
               myRecord: json.myRecord || { absences: [], compliance: [], defects: [] }
             };
             if (json.tomorrow) state.selectedCalDate = json.tomorrow;
+            state.shiftData = { monthLabel: "", currentWeek: { weekStart: "", endDate: "", shift: "" }, me: { s2: 0, s3: 0 }, workers: [] };
+            await fetchShiftCounts();
             showToast("تم التحديث المباشر من شيت جوجل", "success");
           }
         } catch (err) {
@@ -908,6 +930,178 @@
         });
       }
 
+      // ---- Shift weeks & incentives (وردية الأسبوع + حوافز الورديات) ----
+      function getShiftData() {
+        const sd = state.shiftData || {};
+        return {
+          monthLabel: sd.monthLabel || "الشهر السابق",
+          currentWeek: sd.currentWeek || { weekStart: "", endDate: "", shift: "" },
+          me: sd.me || { s2: 0, s3: 0 },
+          workers: sd.workers || []
+        };
+      }
+
+      async function fetchShiftCounts() {
+        if (!state.liveMode || !state.apiUrl) return null;
+        try {
+          const qs = new URLSearchParams({ api: "shift_counts_get" });
+          if (detectedTgUserId) qs.set("tg_id", detectedTgUserId);
+          else { qs.set("code", state.loginCode); qs.set("phone", state.loginPhone); }
+          const resp = await fetch(state.apiUrl + "?" + qs.toString(), { method: "GET" });
+          const json = await resp.json();
+          if (json && json.ok) { state.shiftData = json; return json; }
+          return null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function buildShiftWeekControlHtml() {
+        const sd = getShiftData();
+        const cw = sd.currentWeek;
+        const cur = cw.shift || "";
+        const canEdit = Boolean(getCurrentUser().isLeader);
+        const chips = ["1st", "2nd", "3rd"].map(s => `
+          <button type="button" data-setweek="${s}" class="set-week-btn py-2.5 rounded-xl border text-xs font-extrabold num transition ${cur === s ? "bg-sky-500 border-sky-400 text-zinc-950" : "bg-zinc-950 border-white/[0.08] text-zinc-300 hover:border-white/20"}">${s}</button>
+        `).join("");
+        return `
+          <div class="surface-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="calendar-range" class="w-4 h-4 text-sky-400"></i>
+                <h2 class="text-sm font-bold text-white">وردية الأسبوع</h2>
+              </div>
+              <span class="num text-[10px] text-zinc-500 shrink-0">${escapeHtml(cw.weekStart || "")}${cw.endDate ? " ← " + escapeHtml(cw.endDate) : ""}</span>
+            </div>
+            ${cur
+              ? `<p class="text-[11px] text-zinc-400">وردية الأسبوع الحالي: <span class="num font-bold text-sky-300">${escapeHtml(cur)}</span> — مطبقة على كل العمال، وتقدر تغيّرها في أي وقت.</p>`
+              : `<p class="text-[11px] font-semibold text-amber-300">أسبوع جديد بدأ — اختار وردية الأسبوع مرة واحدة وهتتطبق على كل العمال.</p>`}
+            ${canEdit ? `<div class="grid grid-cols-3 gap-2">${chips}</div>` : ""}
+          </div>
+        `;
+      }
+
+      function bindShiftWeekControl(container) {
+        container.querySelectorAll(".set-week-btn").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const shift = btn.getAttribute("data-setweek");
+            if (!state.liveMode) {
+              const base = state.shiftData || {};
+              base.currentWeek = Object.assign({}, (base.currentWeek || {}), { shift: shift });
+              state.shiftData = base;
+              showToast(`وردية الأسبوع (معاينة): ${shift}`, "success");
+              render();
+              return;
+            }
+            btn.disabled = true;
+            try {
+              const res = await postLiveAction({ webapp_action: "shift_week_set", shift: shift });
+              if (res && res.ok) {
+                showToast(res.message || "تم تحديد وردية الأسبوع", "success");
+                await fetchLiveBootstrap();
+              } else {
+                showToast((res && res.message) || "تعذر تحديد وردية الأسبوع", "error");
+                btn.disabled = false;
+              }
+            } catch (e) {
+              showToast("تعذر الاتصال بالخادم", "error");
+              btn.disabled = false;
+            }
+          });
+        });
+      }
+
+      function buildShiftIncentiveCardHtml() {
+        const sd = getShiftData();
+        const s2 = Number(sd.me.s2) || 0;
+        const s3 = Number(sd.me.s3) || 0;
+        return `
+          <div class="surface-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-500/25 text-sky-300 flex items-center justify-center shrink-0">
+                  <i data-lucide="layers" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <h2 class="text-sm font-bold text-white">حوافز الورديات</h2>
+                  <p class="text-[10px] text-zinc-500 mt-0.5">${escapeHtml(sd.monthLabel)} — أيام العمل الفعلية</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-900 border border-white/[0.08] text-zinc-400 shrink-0">ثابت طول الشهر</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="p-3 rounded-2xl bg-zinc-950 border border-white/[0.06] text-center">
+                <p class="num text-[10px] text-zinc-500">3rd</p>
+                <p class="num text-xl font-bold text-emerald-400 mt-1">${s3} <span class="text-[10px] font-semibold text-zinc-400">يوم</span></p>
+              </div>
+              <div class="p-3 rounded-2xl bg-zinc-950 border border-white/[0.06] text-center">
+                <p class="num text-[10px] text-zinc-500">2nd</p>
+                <p class="num text-xl font-bold text-sky-400 mt-1">${s2} <span class="text-[10px] font-semibold text-zinc-400">يوم</span></p>
+              </div>
+            </div>
+            <p class="text-[10px] text-zinc-500 leading-relaxed">الوردية الأولى مش داخلة في الحوافز. الغياب والإجازات المقبولة مش بتتحسب، والأرقام دي بتتغير أول الشهر الجديد.</p>
+          </div>
+        `;
+      }
+
+      function buildShiftIncentiveTableHtml() {
+        const sd = getShiftData();
+        const workers = sd.workers || [];
+        const filter = state.shiftFilter || "all";
+        const rows = (filter === "all" ? workers : workers.filter(w => String(w.shift || "") === filter))
+          .slice()
+          .sort((a, b) => (Number(b.s3) || 0) - (Number(a.s3) || 0) || (Number(b.s2) || 0) - (Number(a.s2) || 0) || String(a.name).localeCompare(String(b.name)));
+        const filters = [{ id: "all", label: "الكل" }, { id: "1st", label: "1st" }, { id: "2nd", label: "2nd" }, { id: "3rd", label: "3rd" }];
+        return `
+          <div class="surface-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="gauge" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                <div class="min-w-0">
+                  <h2 class="text-sm font-bold text-white truncate">حوافز الورديات — ${escapeHtml(sd.monthLabel)}</h2>
+                  <p class="text-[10px] text-zinc-500 mt-0.5">أيام كل عامل على 2nd و 3rd بعد خصم الغياب والإجازات</p>
+                </div>
+              </div>
+              <span class="num text-[10px] text-zinc-500 shrink-0">${rows.length} عامل</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${filters.map(f => `
+                <button type="button" data-shiftfilter="${f.id}" class="shift-filter-btn py-1.5 rounded-xl border text-[11px] font-bold transition ${filter === f.id ? "bg-zinc-100 border-zinc-100 text-zinc-950" : "bg-zinc-950 border-white/[0.08] text-zinc-400 hover:text-zinc-200"}">${f.label}</button>
+              `).join("")}
+            </div>
+            ${rows.length === 0 ? `<p class="text-xs text-zinc-500 py-2">لا توجد بيانات لسه — حدد وردية الأسبوع عشان أيام العمال تتحسب.</p>` : `
+              <div class="space-y-1.5 max-h-80 overflow-y-auto">
+                <div class="flex items-center justify-between px-3 text-[10px] text-zinc-500 font-semibold">
+                  <span>العامل</span>
+                  <span class="flex items-center gap-2 shrink-0"><span class="w-9 text-center">3rd</span><span class="w-9 text-center">2nd</span></span>
+                </div>
+                ${rows.map(w => `
+                  <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-950/90 border border-white/[0.05]">
+                    <div class="min-w-0">
+                      <p class="text-[11px] font-bold text-zinc-100 truncate">${escapeHtml(shortName(w.name))}</p>
+                      <p class="text-[10px] text-zinc-500 mt-0.5"><span class="num">${escapeHtml(w.code)}</span> • ${escapeHtml(w.pos)}${w.shift ? ` • <span class="num font-semibold ${w.shift === "3rd" ? "text-emerald-400" : (w.shift === "2nd" ? "text-sky-400" : "text-zinc-400")}">${escapeHtml(w.shift)}</span>` : ""}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 num text-[11px]">
+                      <span class="w-9 text-center font-bold ${Number(w.s3) > 0 ? "text-emerald-400" : "text-zinc-600"}">${Number(w.s3) || 0}</span>
+                      <span class="w-9 text-center font-bold ${Number(w.s2) > 0 ? "text-sky-400" : "text-zinc-600"}">${Number(w.s2) || 0}</span>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      function bindShiftIncentiveTable(container) {
+        container.querySelectorAll(".shift-filter-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.shiftFilter = btn.getAttribute("data-shiftfilter");
+            render();
+          });
+        });
+      }
+
       function renderLeaderHome(container) {
         const info = getFilteredKpiData();
         const kpi = info.rows;
@@ -915,6 +1109,7 @@
         const latestDay = kpi.length ? kpi[kpi.length - 1] : null;
 
         container.innerHTML = `
+          ${buildShiftWeekControlHtml()}
           ${buildKpiFilterHtml(info)}
 
           <!-- Hero Performance Summary -->
@@ -1015,9 +1210,12 @@
                 </div>`
             }
           </div>
+          ${buildShiftIncentiveTableHtml()}
         `;
 
         bindKpiFilterEvents(container);
+        bindShiftWeekControl(container);
+        bindShiftIncentiveTable(container);
         document.getElementById("goPendingCard").addEventListener("click", () => {
           state.activeTab = "leaves";
           state.leavesSubTab = "requests";
@@ -1706,6 +1904,7 @@
       function renderWorkerRecord(container) {
         const rec = state.data.myRecord;
         container.innerHTML = `
+          ${buildShiftIncentiveCardHtml()}
           <div class="grid grid-cols-3 gap-2">
             <div class="surface-card rounded-2xl p-3 text-center"><p class="text-[10px] text-zinc-500">غياب</p><p class="num text-xl font-bold ${rec.absences.length >= 2 ? "text-rose-400" : "text-white"} mt-1">${rec.absences.length}</p></div>
             <div class="surface-card rounded-2xl p-3 text-center"><p class="text-[10px] text-zinc-500">تصوير</p><p class="num text-xl font-bold ${rec.compliance.length >= 2 ? "text-amber-400" : "text-white"} mt-1">${rec.compliance.length}</p></div>
