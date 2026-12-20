@@ -441,6 +441,43 @@
         try { localStorage.setItem(key, String(val)); } catch (e) {}
       }
 
+      // ---- إدارة الجلسة (كود + موبايل) ----
+      function saveSessionCreds(code, phone) {
+        state.loginCode = String(code || "").trim();
+        state.loginPhone = String(phone || "").trim();
+        savePref("shifta_code", state.loginCode);
+        savePref("shifta_phone", state.loginPhone);
+      }
+
+      function clearSessionCreds() {
+        state.loginCode = "";
+        state.loginPhone = "";
+        savePref("shifta_code", "");
+        savePref("shifta_phone", "");
+      }
+
+      function showLoginError(msg) {
+        const errEl = document.getElementById("loginErrorMsg");
+        if (!errEl) return;
+        errEl.textContent = String(msg || "تعذر تسجيل الدخول.");
+        errEl.classList.remove("hidden");
+      }
+
+      // شاشة الدخول بتظهر بس لو مفيش جلسة متأكدة
+      function syncAuthUi() {
+        const loginScr = document.getElementById("loginScreen");
+        if (!loginScr) return;
+        if (state.isAuthenticated) {
+          loginScr.classList.add("hidden");
+          return;
+        }
+        const codeEl = document.getElementById("secureCodeInput");
+        const phoneEl = document.getElementById("securePhoneInput");
+        if (codeEl && !codeEl.value) codeEl.value = state.loginCode || "";
+        if (phoneEl && !phoneEl.value) phoneEl.value = state.loginPhone || "";
+        loginScr.classList.remove("hidden");
+      }
+
       const tgWebApp = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
       let detectedTgUserId = "";
       if (tgWebApp) {
@@ -477,6 +514,7 @@
         apiUrl: DEFAULT_API_URL,
         loginCode: savedCode,
         loginPhone: savedPhone,
+        lastAuthError: "",
         previewRole: "leader",
         activeTab: "home",
         leavesSubTab: "requests",
@@ -543,7 +581,7 @@
       }
 
       async function fetchLiveBootstrap() {
-        if (!state.apiUrl) { showToast("أدخل رابط Apps Script في الإعدادات أولاً.", "error"); return; }
+        if (!state.apiUrl) { showToast("أدخل رابط Apps Script في الإعدادات أولاً.", "error"); return false; }
         state.loading = true;
         render();
         try {
@@ -552,24 +590,27 @@
           else { qs.set("code", state.loginCode); qs.set("phone", state.loginPhone); }
           const resp = await fetch(state.apiUrl + "?" + qs.toString(), { method: "GET" });
           const json = await resp.json();
-          if (!json || !json.ok) {
+          const authOk = Boolean(json && json.ok && json.user && json.user.code);
+          if (!authOk) {
             const errText = (json && json.message) ? json.message : "تعذر التحقق من الحساب. تأكد من الكود ورقم الموبايل.";
-            if (isHostedLiveOrigin && !detectedTgUserId) {
-              state.isAuthenticated = false;
-              state.loginCode = "";
-              state.loginPhone = "";
-              savePref("shifta_code", "");
-              savePref("shifta_phone", "");
-              const errEl = document.getElementById("loginErrorMsg");
-              if (errEl) { errEl.textContent = errText; errEl.classList.remove("hidden"); }
-              showToast(errText, "error");
-            } else {
+            state.lastAuthError = errText;
+            if (detectedTgUserId) {
+              // مسار تيليجرام زي ما هو: تنبيه ومعاينة بدون أي تغيير في الجلسة
               showToast(errText, "warn");
               state.liveMode = false;
+            } else {
+              state.isAuthenticated = false;
+              showLoginError(errText);
+              syncAuthUi();
+              showToast(errText, "error");
             }
+            return false;
           } else {
+            state.lastAuthError = "";
             state.isAuthenticated = true;
+            state.liveMode = true;
             state.user = json.user;
+            syncAuthUi();
             const normKpi = (json.kpi || []).map(r => ({
               date: r.date,
               week: r.week,
@@ -596,11 +637,14 @@
             if (json.tomorrow) state.selectedCalDate = json.tomorrow;
             await fetchShiftCounts();
             showToast("تم التحديث المباشر من شيت جوجل", "success");
+            return true;
           }
         } catch (err) {
+          state.lastAuthError = "تعذر الوصول للخادم الآن — تأكد من الإنترنت وحاول تاني.";
           showToast("تعذر الوصول للخادم الآن — يعمل بوضع المعاينة", "warn");
           state.liveMode = false;
           savePref("shifta_live", "0");
+          return false;
         } finally {
           state.loading = false;
           render();
@@ -843,10 +887,7 @@
         const outBtn = document.getElementById("logoutBtn");
         const loginScr = document.getElementById("loginScreen");
 
-        if (loginScr) {
-          if (!state.isAuthenticated) loginScr.classList.remove("hidden");
-          else loginScr.classList.add("hidden");
-        }
+        syncAuthUi();
         if (aiBtn) {
           if (user.isManager && state.isAuthenticated) { aiBtn.classList.remove("hidden"); aiBtn.classList.add("flex"); }
           else { aiBtn.classList.add("hidden"); aiBtn.classList.remove("flex"); }
@@ -2073,25 +2114,26 @@
         errEl.classList.add("hidden");
         const btn = document.getElementById("secureLoginBtn");
         btn.disabled = true;
-        state.loginCode = codeVal;
-        state.loginPhone = phoneVal;
+        saveSessionCreds(codeVal, phoneVal);
         state.liveMode = true;
-        savePref("shifta_code", codeVal);
-        savePref("shifta_phone", phoneVal);
-        await fetchLiveBootstrap();
+        const signedIn = await fetchLiveBootstrap();
         btn.disabled = false;
+        if (signedIn) {
+          errEl.classList.add("hidden");
+        } else {
+          showLoginError(state.lastAuthError || "تعذر تسجيل الدخول. تأكد من الكود ورقم الموبايل وحاول تاني.");
+          syncAuthUi();
+        }
       });
 
       document.getElementById("logoutBtn").addEventListener("click", () => {
-        state.loginCode = "";
-        state.loginPhone = "";
+        clearSessionCreds();
         state.isAuthenticated = false;
-        savePref("shifta_code", "");
-        savePref("shifta_phone", "");
         document.getElementById("secureCodeInput").value = "";
         document.getElementById("securePhoneInput").value = "";
         document.getElementById("loginErrorMsg").classList.add("hidden");
         showToast("تم تسجيل الخروج بأمان", "success");
+        syncAuthUi();
         render();
       });
 
