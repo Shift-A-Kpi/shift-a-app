@@ -3,203 +3,244 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0b1220" />
+  <meta name="theme-color" content="#09090b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Shift A" />
-  <title>Shift A — SEWS Egypt</title>
+  <title>Shift A — SEWS Operations</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@500;600;700&display=swap');
+    :root {
+      --bg-canvas: #09090b;
+      --bg-surface: #12141a;
+      --bg-elevated: #181b23;
+      --border-subtle: rgba(255, 255, 255, 0.07);
+      --border-strong: rgba(255, 255, 255, 0.13);
+    }
     body {
       font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #0b1220;
-      color: #f1f5f9;
+      background-color: #050507;
+      color: #f4f4f5;
       -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
     }
-    .glass-card {
-      background: linear-gradient(145deg, rgba(30, 41, 59, 0.88), rgba(15, 23, 42, 0.94));
-      border: 1px solid rgba(148, 163, 184, 0.14);
+    .num {
+      font-family: 'Inter', 'Cairo', sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
     }
-    .bottom-nav {
-      background: rgba(11, 18, 32, 0.96);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    .surface-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+    .surface-elevated {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+    .glass-bar {
+      background: rgba(9, 9, 11, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .lucide { stroke-width: 1.9; }
   </style>
 </head>
-<body class="min-h-screen flex justify-center bg-slate-950">
-  <div id="appShell" class="w-full max-w-md min-h-screen flex flex-col relative bg-[#0b1220] shadow-2xl border-x border-slate-800/70">
+<body class="min-h-screen flex justify-center bg-[#050507]">
+  <div id="appShell" class="w-full max-w-md min-h-screen flex flex-col relative bg-[#09090b] border-x border-white/[0.06]">
 
-    <!-- Top App Bar -->
-    <header class="sticky top-0 z-30 bg-[#0b1220]/95 backdrop-blur border-b border-slate-800/80 px-3.5 pt-3 pb-2.5">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-extrabold text-white text-xs shadow-lg shrink-0">
-            SA
+    <!-- Top Executive Header -->
+    <header class="sticky top-0 z-30 glass-bar border-b border-white/[0.07] px-4 pt-3.5 pb-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-zinc-900 border border-white/[0.12] flex items-center justify-center shrink-0 relative overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-tr from-sky-500/20 via-transparent to-indigo-500/20"></div>
+            <span class="num text-xs font-bold tracking-tight text-white relative">SA</span>
           </div>
           <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <h1 class="text-sm font-extrabold text-white whitespace-nowrap">Shift A</h1>
-              <span id="modeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">معاينة</span>
+            <div class="flex items-center gap-2">
+              <h1 class="text-[15px] font-bold text-white tracking-tight whitespace-nowrap">Shift A</h1>
+              <span id="modeBadge" class="inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                <span>معاينة</span>
+              </span>
             </div>
-            <p id="userSubtitle" class="text-[11px] text-slate-400 truncate">Mohamed Ahmed Hassan Elsayed • T.L</p>
+            <p id="userSubtitle" class="text-[11px] text-zinc-400 truncate mt-0.5">Mohamed Elsayed • T.L</p>
           </div>
         </div>
+
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="installAppBtn" type="button" class="hidden px-2.5 h-8 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold items-center justify-center transition">
-            📲 تثبيت
+          <button id="installAppBtn" type="button" class="hidden h-9 px-3 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-[11px] font-bold items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>تثبيت</span>
           </button>
-          <button id="refreshBtn" type="button" title="تحديث البيانات" class="w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 flex items-center justify-center border border-slate-700/70 text-sm transition">
-            🔄
+          <button id="refreshBtn" type="button" title="تحديث البيانات" class="w-9 h-9 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center border border-white/[0.08] transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
-          <button id="settingsBtn" type="button" title="إعدادات الاتصال" class="w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 flex items-center justify-center border border-slate-700/70 text-sm transition">
-            ⚙️
+          <button id="settingsBtn" type="button" title="الإعدادات" class="w-9 h-9 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center border border-white/[0.08] transition">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
 
       <!-- Preview Role Switcher -->
-      <div id="roleSwitcherBar" class="mt-2.5 grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
-        <button id="switchLeaderBtn" type="button" class="py-1.5 text-xs font-bold rounded-lg transition bg-sky-600 text-white">
-          🛠️ واجهة القيادة (Admin)
+      <div id="roleSwitcherBar" class="mt-3 grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-900/90 border border-white/[0.06]">
+        <button id="switchLeaderBtn" type="button" class="py-1.5 text-[11px] font-bold rounded-lg transition flex items-center justify-center gap-1.5 bg-zinc-100 text-zinc-950">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>القيادة (Admin)</span>
         </button>
-        <button id="switchWorkerBtn" type="button" class="py-1.5 text-xs font-bold rounded-lg transition text-slate-400 hover:text-white">
-          👷 واجهة العامل (User)
+        <button id="switchWorkerBtn" type="button" class="py-1.5 text-[11px] font-bold rounded-lg transition flex items-center justify-center gap-1.5 text-zinc-400 hover:text-zinc-200">
+          <i data-lucide="user" class="w-3.5 h-3.5"></i>
+          <span>العامل (User)</span>
         </button>
       </div>
     </header>
 
     <!-- Main Scrollable Content -->
-    <main id="mainContent" class="flex-1 overflow-y-auto px-3.5 pt-3.5 pb-24 space-y-3.5">
+    <main id="mainContent" class="flex-1 overflow-y-auto px-4 pt-4 pb-28 space-y-4">
       <!-- Dynamic views -->
     </main>
 
-    <!-- Bottom Navigation -->
-    <nav id="bottomNav" class="bottom-nav fixed bottom-0 w-full max-w-md z-30 px-1.5 py-2 grid gap-1">
-      <!-- Dynamic nav buttons -->
-    </nav>
+    <!-- Floating Bottom Tab Bar -->
+    <div class="fixed bottom-0 w-full max-w-md z-30 px-3 pb-3 pt-1 pointer-events-none">
+      <nav id="bottomNav" class="pointer-events-auto glass-bar border border-white/[0.1] rounded-2xl px-1.5 py-1.5 grid gap-1 shadow-[0_12px_36px_rgba(0,0,0,0.65)]">
+        <!-- Dynamic nav buttons -->
+      </nav>
+    </div>
 
     <!-- Settings Modal -->
-    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-      <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-4 space-y-3.5 shadow-2xl">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-          <h2 class="text-sm font-extrabold text-white">⚙️ الاتصال المباشر بشيت جوجل</h2>
-          <button id="closeSettingsBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center">✕</button>
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+      <div class="w-full max-w-md rounded-3xl bg-[#12141a] border border-white/[0.1] p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="database" class="w-4 h-4 text-sky-400"></i>
+            <h2 class="text-sm font-bold text-white">إعدادات الاتصال المباشر</h2>
+          </div>
+          <button id="closeSettingsBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
         </div>
 
-        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-800/70 border border-slate-700/70">
+        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-900/90 border border-white/[0.06]">
           <div>
-            <p class="text-xs font-bold text-white">وضع الاتصال المباشر (Live)</p>
-            <p class="text-[11px] text-slate-400">يربط التطبيق لايف بشيت جوجل (Apps Script v15)</p>
+            <p class="text-xs font-bold text-white">الاتصال المباشر (Live Sync)</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5">مزامنة فورية مع شيت Google Sheets</p>
           </div>
           <label class="relative inline-flex items-center cursor-pointer">
             <input id="liveModeToggle" type="checkbox" class="sr-only peer" />
-            <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-5"></div>
+            <div class="w-11 h-6 bg-zinc-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-5"></div>
           </label>
         </div>
 
-        <div class="space-y-2.5">
+        <div class="space-y-3">
           <div>
-            <label for="apiUrlInput" class="block text-xs font-bold text-slate-300 mb-1">رابط Google Apps Script Web App</label>
-            <input id="apiUrlInput" type="url" dir="ltr" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-sky-300 focus:outline-none focus:border-sky-500" />
+            <label for="apiUrlInput" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">رابط Google Apps Script</label>
+            <input id="apiUrlInput" type="url" dir="ltr" class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-sky-300 focus:outline-none focus:border-sky-500/60" />
           </div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label for="loginCodeInput" class="block text-xs font-bold text-slate-300 mb-1">كود العامل (ID)</label>
-              <input id="loginCodeInput" type="text" placeholder="2620" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+              <label for="loginCodeInput" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">كود العامل</label>
+              <input id="loginCodeInput" type="text" placeholder="2620" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-sky-500/60" />
             </div>
             <div>
-              <label for="loginPhoneInput" class="block text-xs font-bold text-slate-300 mb-1">رقم الموبايل</label>
-              <input id="loginPhoneInput" type="tel" dir="ltr" placeholder="01020591157" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+              <label for="loginPhoneInput" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">رقم الموبايل</label>
+              <input id="loginPhoneInput" type="tel" dir="ltr" placeholder="01020591157" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-sky-500/60" />
             </div>
           </div>
-          <p id="tgDetectedHint" class="text-[11px] text-slate-400"></p>
+          <p id="tgDetectedHint" class="text-[11px] text-zinc-500"></p>
         </div>
 
         <div class="flex gap-2 pt-1">
-          <button id="saveSettingsBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm transition">
-            حفظ واتصال
+          <button id="saveSettingsBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition">
+            حفظ ومزامنة
           </button>
-          <button id="testPingBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm border border-slate-700 transition">
+          <button id="testPingBtn" type="button" class="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-200 font-semibold text-xs border border-white/[0.08] transition">
             اختبار
           </button>
         </div>
       </div>
     </div>
 
-    <!-- KPI Entry Modal -->
-    <div id="kpiModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-      <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 p-4 space-y-3 shadow-2xl">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-          <h2 class="text-sm font-extrabold text-white">🎯 تسجيل تارجت اليوم (Daily KPI)</h2>
-          <button id="closeKpiModalBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center">✕</button>
+    <!-- Daily KPI Modal -->
+    <div id="kpiModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+      <div class="w-full max-w-md rounded-3xl bg-[#12141a] border border-white/[0.1] p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-sky-400"></i>
+            <h2 class="text-sm font-bold text-white">تسجيل تارجت اليوم (KPI)</h2>
+          </div>
+          <button id="closeKpiModalBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
         </div>
-        <form id="kpiEntryForm" class="space-y-2.5">
-          <div class="grid grid-cols-2 gap-2">
+        <form id="kpiEntryForm" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label for="kpiDateInput" class="block text-[11px] font-bold text-slate-300 mb-1">التاريخ</label>
-              <input id="kpiDateInput" type="date" value="2026-12-20" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white" />
+              <label for="kpiDateInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">التاريخ</label>
+              <input id="kpiDateInput" type="date" value="2026-12-20" required class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
             </div>
             <div>
-              <label for="kpiWeekInput" class="block text-[11px] font-bold text-slate-300 mb-1">الأسبوع</label>
-              <input id="kpiWeekInput" type="text" value="WK:51" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white" />
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label for="kpiOutputInput" class="block text-[11px] font-bold text-slate-300 mb-1">الإنتاج (Output)</label>
-              <input id="kpiOutputInput" type="number" required placeholder="320000" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white" />
-            </div>
-            <div>
-              <label for="kpiLpchInput" class="block text-[11px] font-bold text-slate-300 mb-1">متوسط المكن (LPCH)</label>
-              <input id="kpiLpchInput" type="number" required placeholder="1180" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white" />
+              <label for="kpiWeekInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">الأسبوع</label>
+              <input id="kpiWeekInput" type="text" value="WK:52" required class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label for="kpiScrapKgInput" class="block text-[11px] font-bold text-slate-300 mb-1">الإسكراب (كجم)</label>
-              <input id="kpiScrapKgInput" type="text" required placeholder="26.5" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white" />
+              <label for="kpiOutputInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">Output</label>
+              <input id="kpiOutputInput" type="number" required placeholder="320000" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
             </div>
             <div>
-              <label for="kpiScrapPctInput" class="block text-[11px] font-bold text-slate-300 mb-1">نسبة الإسكراب (%)</label>
-              <input id="kpiScrapPctInput" type="text" required placeholder="0.09" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white" />
+              <label for="kpiLpchInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">LPCH</label>
+              <input id="kpiLpchInput" type="number" required placeholder="1180" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
             </div>
           </div>
-          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/70 cursor-pointer">
-            <input id="kpiBroadcastCheck" type="checkbox" checked class="w-4 h-4 accent-sky-500" />
-            <span class="text-xs font-bold text-slate-200">✈️ إرسال التارجت تلقائياً للفريق على تيليجرام</span>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="kpiScrapKgInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">الإسكراب (كجم)</label>
+              <input id="kpiScrapKgInput" type="text" required placeholder="26.5" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label for="kpiScrapPctInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">نسبة الإسكراب %</label>
+              <input id="kpiScrapPctInput" type="text" required placeholder="0.09" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-zinc-900/90 border border-white/[0.06] cursor-pointer">
+            <input id="kpiBroadcastCheck" type="checkbox" checked class="w-4 h-4 accent-sky-500 rounded" />
+            <span class="text-xs font-semibold text-zinc-200">إرسال التارجت تلقائياً للفريق على تيليجرام</span>
           </label>
-          <button id="saveKpiBtn" type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-sm transition">
-            حفظ التارجت الآن
+          <button id="saveKpiBtn" type="submit" class="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition">
+            حفظ وإرسال
           </button>
         </form>
       </div>
     </div>
 
-    <!-- Worker Full Profile Modal -->
-    <div id="workerProfileModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2.5">
-      <div class="w-full max-w-md max-h-[86vh] flex flex-col rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
-        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 shrink-0">
+    <!-- Worker Profile Sheet -->
+    <div id="workerProfileModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-2.5">
+      <div class="w-full max-w-md max-h-[86vh] flex flex-col rounded-3xl bg-[#12141a] border border-white/[0.1] shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-4 border-b border-white/[0.07] shrink-0">
           <div class="min-w-0">
-            <h2 id="wpName" class="text-sm font-extrabold text-white truncate">ملف العامل</h2>
-            <p id="wpMeta" class="text-[11px] text-slate-400 truncate"></p>
+            <h2 id="wpName" class="text-sm font-bold text-white truncate">ملف العامل</h2>
+            <p id="wpMeta" class="text-[11px] text-zinc-400 truncate mt-0.5"></p>
           </div>
-          <button id="closeWpBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center shrink-0">✕</button>
+          <button id="closeWpBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center shrink-0">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
         </div>
         <div id="wpBody" class="p-4 overflow-y-auto space-y-3"></div>
       </div>
     </div>
 
-    <!-- In-Page Toast -->
-    <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-3 rounded-xl shadow-2xl border text-xs font-bold text-center transition-all"></div>
+    <!-- Subtle Floating Toast -->
+    <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[88%] max-w-sm px-4 py-3 rounded-2xl shadow-2xl border text-xs font-semibold text-center backdrop-blur-md transition-all"></div>
   </div>
 
   <script>
@@ -215,6 +256,18 @@
         s = s.replace(/٫/g, ".").replace(/٬/g, "").replace(/%/g, "").replace(/,/g, ".");
         const n = parseFloat(s.replace(/[^0-9.-]/g, ""));
         return isNaN(n) ? 0 : n;
+      }
+
+      function shortName(fullName) {
+        const parts = String(fullName || "").trim().split(/\s+/);
+        if (parts.length <= 2) return fullName;
+        return parts[0] + " " + parts[parts.length - 1];
+      }
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === "function") {
+          window.lucide.createIcons();
+        }
       }
 
       const DEMO_DATA = {
@@ -304,16 +357,12 @@
         } catch (e) {}
       }
 
-      // PWA Install prompt handler
       let deferredInstallPrompt = null;
       window.addEventListener("beforeinstallprompt", (ev) => {
         ev.preventDefault();
         deferredInstallPrompt = ev;
         const btn = document.getElementById("installAppBtn");
-        if (btn) {
-          btn.classList.remove("hidden");
-          btn.classList.add("flex");
-        }
+        if (btn) { btn.classList.remove("hidden"); btn.classList.add("inline-flex"); }
       });
 
       const state = {
@@ -323,11 +372,11 @@
         loginPhone: loadPref("shifta_phone", "01020591157"),
         previewRole: "leader",
         activeTab: "home",
-        leavesSubTab: "requests", // "requests" | "calendar"
+        leavesSubTab: "requests",
         selectedCalDate: "2026-12-21",
         leaveFilter: "معلق",
         alertFilter: "all",
-        quickLogType: "absence", // "absence" | "compliance" | "defect" | "leave"
+        quickLogType: "absence",
         mgrLeaveType: "اعتيادي",
         workerLeaveType: "اعتيادي",
         empSearch: "",
@@ -345,13 +394,13 @@
         const box = document.getElementById("toastBox");
         if (!box) return;
         const colors = tone === "error"
-          ? "bg-rose-950/95 border-rose-500/50 text-rose-100"
-          : (tone === "warn" ? "bg-amber-950/95 border-amber-500/50 text-amber-100" : "bg-emerald-950/95 border-emerald-500/50 text-emerald-100");
-        box.className = "fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-3 rounded-xl shadow-2xl border text-xs font-bold text-center transition-all " + colors;
+          ? "bg-rose-950/90 border-rose-500/40 text-rose-100"
+          : (tone === "warn" ? "bg-amber-950/90 border-amber-500/40 text-amber-100" : "bg-zinc-900/95 border-emerald-500/40 text-emerald-200");
+        box.className = "fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[88%] max-w-sm px-4 py-3 rounded-2xl shadow-2xl border text-xs font-semibold text-center backdrop-blur-md transition-all " + colors;
         box.textContent = msg;
         box.classList.remove("hidden");
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => box.classList.add("hidden"), 3500);
+        toastTimer = setTimeout(() => box.classList.add("hidden"), 3400);
       }
 
       function escapeHtml(str) {
@@ -382,7 +431,7 @@
           const resp = await fetch(state.apiUrl + "?" + qs.toString(), { method: "GET" });
           const json = await resp.json();
           if (!json || !json.ok) {
-            showToast((json && json.message) ? json.message : "تعذر الاتصال المباشر — تم الرجوع لوضع المعاينة.", "warn");
+            showToast((json && json.message) ? json.message : "تعذر الاتصال المباشر — وضع المعاينة مفعل.", "warn");
             state.liveMode = false;
             savePref("shifta_live", "0");
           } else {
@@ -410,10 +459,10 @@
               myRecord: json.myRecord || { absences: [], compliance: [], defects: [] }
             };
             if (json.tomorrow) state.selectedCalDate = json.tomorrow;
-            showToast("تم التحديث المباشر من شيت جوجل بنجاح.", "success");
+            showToast("تم التحديث المباشر من شيت جوجل", "success");
           }
         } catch (err) {
-          showToast("تعذر الوصول للخادم المباشر الآن — التطبيق يعمل بوضع المعاينة.", "warn");
+          showToast("تعذر الوصول للخادم الآن — يعمل بوضع المعاينة", "warn");
           state.liveMode = false;
           savePref("shifta_live", "0");
         } finally {
@@ -440,8 +489,8 @@
         const emp = state.data.employees.find(e => String(e.code) === String(targetCode));
 
         wpName.textContent = emp ? emp.name : ("عامل #" + targetCode);
-        wpMeta.textContent = emp ? `كود: ${emp.code} • ${emp.pos} • ${emp.hasTelegram ? "مربوط تيليجرام ✈️" : "غير مربوط بتيليجرام"}` : "";
-        wpBody.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">⏳ جاري تحميل ملف العامل...</div>`;
+        wpMeta.textContent = emp ? `${emp.code} • ${emp.pos} • ${emp.hasTelegram ? "مربوط تيليجرام" : "غير مربوط"}` : "";
+        wpBody.innerHTML = `<div class="py-10 text-center text-xs text-zinc-500">جاري تحميل السجل...</div>`;
         modal.classList.remove("hidden");
 
         let profileData = null;
@@ -467,43 +516,46 @@
         }
 
         const renderList = (title, items, emptyTxt) => `
-          <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-2">
-            <h3 class="text-xs font-extrabold text-sky-300">${title} (${items.length})</h3>
-            ${items.length === 0 ? `<p class="text-[11px] text-emerald-400">${emptyTxt}</p>` : items.map(it => `
-              <div class="p-2 rounded-lg bg-slate-900 border border-slate-800/80 text-xs">
-                <div class="flex justify-between text-[10px] text-slate-400">
-                  <span>📅 ${escapeHtml(it.date)}</span>
+          <div class="rounded-2xl bg-zinc-950/90 border border-white/[0.06] p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-zinc-200">${title}</h3>
+              <span class="num text-[11px] font-semibold text-zinc-500">${items.length}</span>
+            </div>
+            ${items.length === 0 ? `<p class="text-[11px] text-zinc-500">${emptyTxt}</p>` : items.map(it => `
+              <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-white/[0.05] text-xs">
+                <div class="flex justify-between text-[10px] text-zinc-500">
+                  <span class="num">${escapeHtml(it.date)}</span>
                   <span>${escapeHtml(it.status || it.by || "")}</span>
                 </div>
-                <p class="text-white font-semibold mt-0.5">${escapeHtml(it.note || it.reason || it.leaveType || "-")}</p>
+                <p class="text-zinc-100 font-medium mt-1">${escapeHtml(it.note || it.reason || it.leaveType || "-")}</p>
               </div>
             `).join("")}
           </div>
         `;
 
         wpBody.innerHTML = `
-          <div class="grid grid-cols-4 gap-1.5 text-center">
-            <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
-              <p class="text-[10px] text-slate-400">إجازات</p>
-              <p class="text-base font-extrabold text-sky-400">${profileData.leaves.length}</p>
+          <div class="grid grid-cols-4 gap-2 text-center">
+            <div class="p-2.5 rounded-2xl bg-zinc-950 border border-white/[0.06]">
+              <p class="text-[10px] text-zinc-500">إجازات</p>
+              <p class="num text-base font-bold text-sky-400 mt-0.5">${profileData.leaves.length}</p>
             </div>
-            <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
-              <p class="text-[10px] text-slate-400">غياب</p>
-              <p class="text-base font-extrabold ${profileData.absences.length >= 2 ? "text-rose-400" : "text-white"}">${profileData.absences.length}</p>
+            <div class="p-2.5 rounded-2xl bg-zinc-950 border border-white/[0.06]">
+              <p class="text-[10px] text-zinc-500">غياب</p>
+              <p class="num text-base font-bold ${profileData.absences.length >= 2 ? "text-rose-400" : "text-white"} mt-0.5">${profileData.absences.length}</p>
             </div>
-            <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
-              <p class="text-[10px] text-slate-400">تصوير</p>
-              <p class="text-base font-extrabold ${profileData.compliance.length >= 2 ? "text-amber-300" : "text-white"}">${profileData.compliance.length}</p>
+            <div class="p-2.5 rounded-2xl bg-zinc-950 border border-white/[0.06]">
+              <p class="text-[10px] text-zinc-500">تصوير</p>
+              <p class="num text-base font-bold ${profileData.compliance.length >= 2 ? "text-amber-400" : "text-white"} mt-0.5">${profileData.compliance.length}</p>
             </div>
-            <div class="p-2 rounded-xl bg-slate-950 border border-slate-800">
-              <p class="text-[10px] text-slate-400">دفكت</p>
-              <p class="text-base font-extrabold ${profileData.defects.length >= 2 ? "text-orange-400" : "text-white"}">${profileData.defects.length}</p>
+            <div class="p-2.5 rounded-2xl bg-zinc-950 border border-white/[0.06]">
+              <p class="text-[10px] text-zinc-500">دفكت</p>
+              <p class="num text-base font-bold ${profileData.defects.length >= 2 ? "text-orange-400" : "text-white"} mt-0.5">${profileData.defects.length}</p>
             </div>
           </div>
-          ${renderList("🌴 إجازات " + profileData.year, profileData.leaves, "✅ لا توجد إجازات مسجلة.")}
-          ${renderList("🚫 غياب بدون إذن", profileData.absences, "✅ صفر غياب بدون إذن.")}
-          ${renderList("📸 كومبلاينس / تصوير", profileData.compliance, "✅ صفر مخالفات كومبلاينس.")}
-          ${renderList("🔧 دفكتات جودة", profileData.defects, "✅ صفر دفكتات جودة.")}
+          ${renderList("الإجازات (" + profileData.year + ")", profileData.leaves, "لا توجد إجازات مسجلة")}
+          ${renderList("غياب بدون إذن", profileData.absences, "لا يوجد غياب بدون إذن")}
+          ${renderList("الكومبلاينس", profileData.compliance, "لا توجد مخالفات")}
+          ${renderList("دفكتات الجودة", profileData.defects, "لا توجد دفكتات")}
         `;
       }
 
@@ -515,17 +567,21 @@
         const lBtn = document.getElementById("switchLeaderBtn");
         const wBtn = document.getElementById("switchWorkerBtn");
 
-        sub.textContent = `${user.name} • ${user.position} (${user.code})`;
+        sub.textContent = `${shortName(user.name)} • ${user.position} (${user.code})`;
         if (state.liveMode) {
-          badge.textContent = "مباشر Live";
-          badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0";
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Live</span>`;
+          badge.className = "inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 shrink-0";
           switcher.classList.add("hidden");
         } else {
-          badge.textContent = "معاينة";
-          badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0";
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>معاينة</span>`;
+          badge.className = "inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25 shrink-0";
           switcher.classList.remove("hidden");
-          lBtn.className = state.previewRole === "leader" ? "py-1.5 text-xs font-bold rounded-lg transition bg-sky-600 text-white" : "py-1.5 text-xs font-bold rounded-lg transition text-slate-400 hover:text-white";
-          wBtn.className = state.previewRole === "worker" ? "py-1.5 text-xs font-bold rounded-lg transition bg-emerald-600 text-white" : "py-1.5 text-xs font-bold rounded-lg transition text-slate-400 hover:text-white";
+          lBtn.className = state.previewRole === "leader"
+            ? "py-1.5 text-[11px] font-bold rounded-lg transition flex items-center justify-center gap-1.5 bg-zinc-100 text-zinc-950"
+            : "py-1.5 text-[11px] font-bold rounded-lg transition flex items-center justify-center gap-1.5 text-zinc-400 hover:text-zinc-200";
+          wBtn.className = state.previewRole === "worker"
+            ? "py-1.5 text-[11px] font-bold rounded-lg transition flex items-center justify-center gap-1.5 bg-zinc-100 text-zinc-950"
+            : "py-1.5 text-[11px] font-bold rounded-lg transition flex items-center justify-center gap-1.5 text-zinc-400 hover:text-zinc-200";
         }
 
         const nav = document.getElementById("bottomNav");
@@ -533,27 +589,27 @@
         const totalAlerts = state.data.redFlags.absences.length + state.data.redFlags.compliance.length + state.data.redFlags.defects.length;
 
         const tabs = user.isManager ? [
-          { id: "home", icon: "📊", label: "الرئيسية" },
-          { id: "leaves", icon: "📅", label: "الإجازات", badge: pendingCount > 0 ? pendingCount : "" },
-          { id: "log", icon: "✍️", label: "تسجيل" },
-          { id: "workers", icon: "👷", label: "العمال" },
-          { id: "alerts", icon: "🚨", label: "الإنذارات", badge: totalAlerts > 0 ? totalAlerts : "" }
+          { id: "home", icon: "layout-dashboard", label: "الرئيسية" },
+          { id: "leaves", icon: "calendar-days", label: "الإجازات", badge: pendingCount > 0 ? pendingCount : "" },
+          { id: "log", icon: "plus-circle", label: "تسجيل" },
+          { id: "workers", icon: "users", label: "العمال" },
+          { id: "alerts", icon: "alert-triangle", label: "الإنذارات", badge: totalAlerts > 0 ? totalAlerts : "" }
         ] : [
-          { id: "worker_leave", icon: "📅", label: "طلب إجازة" },
-          { id: "worker_record", icon: "📋", label: "سجلي" },
-          { id: "worker_kpi", icon: "🎯", label: "التارجت" }
+          { id: "worker_leave", icon: "calendar-plus", label: "طلب إجازة" },
+          { id: "worker_record", icon: "clipboard-list", label: "سجلي" },
+          { id: "worker_kpi", icon: "trending-up", label: "التارجت" }
         ];
 
         if (!tabs.some(t => t.id === state.activeTab)) state.activeTab = tabs[0].id;
 
-        nav.className = `bottom-nav fixed bottom-0 w-full max-w-md z-30 px-1.5 py-2 grid gap-1 ${tabs.length === 5 ? "grid-cols-5" : "grid-cols-3"}`;
+        nav.className = `pointer-events-auto glass-bar border border-white/[0.1] rounded-2xl px-1.5 py-1.5 grid gap-1 shadow-[0_12px_36px_rgba(0,0,0,0.65)] ${tabs.length === 5 ? "grid-cols-5" : "grid-cols-3"}`;
         nav.innerHTML = tabs.map(t => {
           const active = state.activeTab === t.id;
           return `
-            <button type="button" data-tab="${t.id}" class="nav-tab-btn relative flex flex-col items-center justify-center py-1 rounded-xl transition ${active ? "text-sky-400 bg-sky-500/10 font-extrabold" : "text-slate-400 hover:text-slate-200"}">
-              <span class="text-base leading-none">${t.icon}</span>
+            <button type="button" data-tab="${t.id}" class="nav-tab-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl transition ${active ? "text-white bg-white/[0.09] font-bold" : "text-zinc-500 hover:text-zinc-300"}">
+              <i data-lucide="${t.icon}" class="w-[18px] h-[18px] ${active ? "text-sky-400" : ""}"></i>
               <span class="text-[10px] mt-1">${t.label}</span>
-              ${t.badge ? `<span class="absolute top-0 left-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-600 text-white text-[9px] font-bold flex items-center justify-center">${t.badge}</span>` : ""}
+              ${t.badge ? `<span class="num absolute top-1 left-2 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">${t.badge}</span>` : ""}
             </button>
           `;
         }).join("");
@@ -573,78 +629,82 @@
         const avgScrap = kpi.length ? (kpi.reduce((s, r) => s + parseLocNum(r.scrapPct), 0) / kpi.length).toFixed(2) : "0.00";
         const pendingCount = state.data.requests.filter(r => r.status === "معلق").length;
         const latestWeek = kpi.length ? (kpi[kpi.length - 1].week || "WK:51") : "WK:51";
+        const latestDay = kpi.length ? kpi[kpi.length - 1] : null;
 
         container.innerHTML = `
-          <div class="grid grid-cols-2 gap-2.5">
-            <div class="glass-card rounded-2xl p-3.5">
-              <div class="flex items-center justify-between text-xs text-slate-400">
-                <span>متوسط LPCH</span>
-                <span class="text-sky-400 font-bold">${escapeHtml(latestWeek)}</span>
-              </div>
-              <p class="text-2xl font-extrabold text-white mt-1">${formatNum(avgLpch)}</p>
-              <p class="text-[11px] text-emerald-400 mt-0.5">آخر ${kpi.length} أيام مسجلة</p>
+          <!-- Hero Performance Summary -->
+          <div class="surface-card rounded-3xl p-4 relative overflow-hidden">
+            <div class="absolute -top-12 -left-12 w-36 h-36 rounded-full bg-sky-500/10 blur-2xl pointer-events-none"></div>
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-zinc-400">متوسط أداء المكن (LPCH)</span>
+              <span class="num text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-900 border border-white/[0.08] text-sky-400">${escapeHtml(latestWeek)}</span>
             </div>
-            <div class="glass-card rounded-2xl p-3.5">
-              <div class="flex items-center justify-between text-xs text-slate-400">
-                <span>إجمالي Output</span>
-                <span>⚙️</span>
-              </div>
-              <p class="text-xl font-extrabold text-white mt-1">${formatNum(totalOut)}</p>
-              <p class="text-[11px] text-sky-400 mt-0.5">إنتاج الشفت</p>
+            <div class="flex items-baseline justify-between mt-2">
+              <p class="num text-4xl font-bold text-white">${formatNum(avgLpch)}</p>
+              <button type="button" id="openKpiModalBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-[11px] font-bold transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>تسجيل KPI</span>
+              </button>
             </div>
-            <div class="glass-card rounded-2xl p-3.5">
-              <div class="flex items-center justify-between text-xs text-slate-400">
-                <span>متوسط الإسكراب</span>
-                <span>♻️</span>
+            <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/[0.06]">
+              <div>
+                <p class="text-[10px] text-zinc-500">إجمالي Output</p>
+                <p class="num text-sm font-bold text-zinc-100 mt-0.5">${formatNum(totalOut)}</p>
               </div>
-              <p class="text-2xl font-extrabold text-amber-300 mt-1">${avgScrap}%</p>
-              <p class="text-[11px] text-slate-400 mt-0.5">نسبة الهالك اليومية</p>
+              <div>
+                <p class="text-[10px] text-zinc-500">متوسط الإسكراب</p>
+                <p class="num text-sm font-bold ${Number(avgScrap) <= 0.10 ? "text-emerald-400" : "text-amber-400"} mt-0.5">${avgScrap}%</p>
+              </div>
+              <button type="button" id="goPendingCard" class="text-right group">
+                <p class="text-[10px] text-zinc-500 group-hover:text-zinc-300 transition">طلبات معلقة</p>
+                <p class="num text-sm font-bold ${pendingCount > 0 ? "text-rose-400" : "text-emerald-400"} mt-0.5">${pendingCount} طلب</p>
+              </button>
             </div>
-            <button type="button" id="goPendingCard" class="glass-card rounded-2xl p-3.5 text-right hover:border-rose-500/40 transition">
-              <div class="flex items-center justify-between text-xs text-slate-400">
-                <span>طلبات معلقة</span>
-                <span>⏳</span>
-              </div>
-              <p class="text-2xl font-extrabold ${pendingCount > 0 ? "text-rose-400" : "text-emerald-400"} mt-1">${pendingCount}</p>
-              <p class="text-[11px] text-sky-300 mt-0.5">اضغط للمراجعة ←</p>
-            </button>
           </div>
 
-          <button type="button" id="openKpiModalBtn" class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-l from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg transition">
-            <span>🎯 تسجيل تارجت اليوم (KPI) + إرسال لتيليجرام</span>
-          </button>
-
-          <div class="glass-card rounded-2xl p-3.5">
-            <div class="flex items-center justify-between mb-2">
-              <h2 class="text-xs font-extrabold text-white">📈 أداء المكن اليومي (LPCH)</h2>
-              <span class="text-[11px] text-slate-400">${escapeHtml(latestWeek)}</span>
+          <!-- LPCH Spline Area Chart -->
+          <div class="surface-card rounded-3xl p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-xs font-bold text-white">أداء المكن اليومي (LPCH)</h2>
+                <p class="text-[10px] text-zinc-500 mt-0.5">آخر ${kpi.length} أيام مسجلة ${latestDay ? "• آخر يوم: " + formatNum(latestDay.lpch) : ""}</p>
+              </div>
+              <i data-lucide="activity" class="w-4 h-4 text-sky-400"></i>
             </div>
             <div class="relative h-48"><canvas id="lpchChart"></canvas></div>
           </div>
 
-          <div class="glass-card rounded-2xl p-3.5">
-            <div class="flex items-center justify-between mb-2">
-              <h2 class="text-xs font-extrabold text-white">♻️ نسبة الإسكراب اليومية (%)</h2>
-              <span class="text-[11px] text-amber-300">الهدف ≤ 0.10%</span>
+          <!-- Scrap % Chart -->
+          <div class="surface-card rounded-3xl p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-xs font-bold text-white">نسبة الإسكراب اليومية</h2>
+                <p class="text-[10px] text-zinc-500 mt-0.5">الحد المستهدف ≤ 0.10%</p>
+              </div>
+              <i data-lucide="percent" class="w-4 h-4 text-amber-400"></i>
             </div>
-            <div class="relative h-44"><canvas id="scrapChart"></canvas></div>
+            <div class="relative h-40"><canvas id="scrapChart"></canvas></div>
           </div>
 
-          <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+          <!-- Tomorrow Coverage -->
+          <div class="surface-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <h2 class="text-xs font-extrabold text-white">🏭 تغطية المكن — غداً (${escapeHtml(state.data.tomorrow)})</h2>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-bold">COVER: ${state.data.coverCount}</span>
+              <div class="flex items-center gap-2">
+                <i data-lucide="factory" class="w-4 h-4 text-zinc-400"></i>
+                <h2 class="text-xs font-bold text-white">تغطية المكن — غداً</h2>
+              </div>
+              <span class="num text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-900 border border-white/[0.08] text-zinc-300">COVER: ${state.data.coverCount}</span>
             </div>
             ${state.data.tomorrowLeaves.length === 0
-              ? `<p class="text-xs text-emerald-400">✅ لا توجد إجازات مسجلة لغداً حتى الآن.</p>`
+              ? `<p class="text-xs text-zinc-500 py-1">لا توجد إجازات مسجلة لغداً (${escapeHtml(state.data.tomorrow)}).</p>`
               : `<div class="space-y-2">
                   ${state.data.tomorrowLeaves.map(lv => `
-                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-zinc-950/80 border border-white/[0.05]">
                       <div class="min-w-0">
-                        <p class="text-xs font-bold text-white truncate">${escapeHtml(lv.name)}</p>
-                        <p class="text-[11px] text-slate-400">البوزيشن: <span class="text-sky-300 font-bold">${escapeHtml(lv.pos)}</span> • ${escapeHtml(lv.leaveType)}</p>
+                        <p class="text-xs font-bold text-zinc-100 truncate">${escapeHtml(lv.name)}</p>
+                        <p class="text-[11px] text-zinc-500 mt-0.5">البوزيشن: <span class="text-sky-400 font-semibold">${escapeHtml(lv.pos)}</span> • ${escapeHtml(lv.leaveType)}</p>
                       </div>
-                      <span class="text-[10px] font-bold px-2 py-1 rounded-lg shrink-0 ${lv.status === "مقبول" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${escapeHtml(lv.status)}</span>
+                      <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full shrink-0 ${lv.status === "مقبول" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : "bg-amber-500/10 text-amber-300 border border-amber-500/20"}">${escapeHtml(lv.status)}</span>
                     </div>
                   `).join("")}
                 </div>`
@@ -668,19 +728,30 @@
         destroyCharts();
         if (typeof Chart === "undefined") return;
         const labels = kpi.map(r => String(r.date || "").slice(5));
+
         const lpchCanvas = document.getElementById("lpchChart");
         if (lpchCanvas) {
-          lpchChartInst = new Chart(lpchCanvas.getContext("2d"), {
-            type: "bar",
+          const ctx = lpchCanvas.getContext("2d");
+          const grad = ctx.createLinearGradient(0, 0, 0, 190);
+          grad.addColorStop(0, "rgba(56, 189, 248, 0.28)");
+          grad.addColorStop(1, "rgba(56, 189, 248, 0.0)");
+          lpchChartInst = new Chart(ctx, {
+            type: "line",
             data: {
               labels: labels,
               datasets: [{
                 label: "LPCH",
                 data: kpi.map(r => parseLocNum(r.lpch)),
-                backgroundColor: "rgba(56, 189, 248, 0.72)",
                 borderColor: "#38bdf8",
-                borderWidth: 1.5,
-                borderRadius: 8
+                borderWidth: 2.5,
+                backgroundColor: grad,
+                fill: true,
+                tension: 0.38,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                pointBackgroundColor: "#09090b",
+                pointBorderColor: "#38bdf8",
+                pointBorderWidth: 2
               }]
             },
             options: {
@@ -688,17 +759,22 @@
               maintainAspectRatio: false,
               plugins: { legend: { display: false } },
               scales: {
-                x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } },
-                y: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(148,163,184,0.1)" } }
+                x: { ticks: { color: "#71717a", font: { size: 10, family: "Inter" } }, grid: { display: false }, border: { display: false } },
+                y: { ticks: { color: "#71717a", font: { size: 10, family: "Inter" } }, grid: { color: "rgba(255,255,255,0.05)" }, border: { display: false } }
               }
             }
           });
         }
+
         const scrapCanvas = document.getElementById("scrapChart");
         if (scrapCanvas) {
+          const ctx2 = scrapCanvas.getContext("2d");
+          const grad2 = ctx2.createLinearGradient(0, 0, 0, 160);
+          grad2.addColorStop(0, "rgba(251, 191, 36, 0.22)");
+          grad2.addColorStop(1, "rgba(251, 191, 36, 0.0)");
           const scrapVals = kpi.map(r => parseLocNum(r.scrapPct));
           const maxScrap = Math.max(0.16, ...scrapVals.map(v => v * 1.25));
-          scrapChartInst = new Chart(scrapCanvas.getContext("2d"), {
+          scrapChartInst = new Chart(ctx2, {
             type: "line",
             data: {
               labels: labels,
@@ -706,11 +782,14 @@
                 label: "Scrap %",
                 data: scrapVals,
                 borderColor: "#fbbf24",
-                backgroundColor: "rgba(251, 191, 36, 0.16)",
+                borderWidth: 2,
+                backgroundColor: grad2,
                 fill: true,
-                tension: 0.35,
-                pointRadius: 4,
-                pointBackgroundColor: "#fbbf24"
+                tension: 0.38,
+                pointRadius: 3.5,
+                pointBackgroundColor: "#09090b",
+                pointBorderColor: "#fbbf24",
+                pointBorderWidth: 2
               }]
             },
             options: {
@@ -718,12 +797,13 @@
               maintainAspectRatio: false,
               plugins: { legend: { display: false } },
               scales: {
-                x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } },
+                x: { ticks: { color: "#71717a", font: { size: 10, family: "Inter" } }, grid: { display: false }, border: { display: false } },
                 y: {
                   beginAtZero: true,
                   suggestedMax: Number(maxScrap.toFixed(2)),
-                  ticks: { color: "#94a3b8", font: { size: 10 }, callback: v => Number(v).toFixed(2) + "%" },
-                  grid: { color: "rgba(148,163,184,0.1)" }
+                  ticks: { color: "#71717a", font: { size: 10, family: "Inter" }, callback: v => Number(v).toFixed(2) + "%" },
+                  grid: { color: "rgba(255,255,255,0.05)" },
+                  border: { display: false }
                 }
               }
             }
@@ -734,9 +814,9 @@
       function renderLeaderLeaves(container) {
         const user = getCurrentUser();
         const subTabsHtml = `
-          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800">
-            <button type="button" id="subReqBtn" class="py-1.5 text-xs font-bold rounded-lg transition ${state.leavesSubTab === "requests" ? "bg-sky-600 text-white" : "text-slate-400"}">⏳ طلبات الإجازة</button>
-            <button type="button" id="subCalBtn" class="py-1.5 text-xs font-bold rounded-lg transition ${state.leavesSubTab === "calendar" ? "bg-sky-600 text-white" : "text-slate-400"}">📆 تقويم الشهر</button>
+          <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-zinc-900 border border-white/[0.06]">
+            <button type="button" id="subReqBtn" class="py-2 text-xs font-bold rounded-xl transition ${state.leavesSubTab === "requests" ? "bg-zinc-100 text-zinc-950" : "text-zinc-400"}">طلبات الإجازة</button>
+            <button type="button" id="subCalBtn" class="py-2 text-xs font-bold rounded-xl transition ${state.leavesSubTab === "calendar" ? "bg-zinc-100 text-zinc-950" : "text-zinc-400"}">تقويم الشهر</button>
           </div>
         `;
 
@@ -761,44 +841,44 @@
             const blk = blockedSet.has(ds);
             const active = ds === selDate;
             cellsHtml += `
-              <button type="button" data-calday="${ds}" class="cal-day-btn relative h-11 rounded-xl border text-xs font-bold flex flex-col items-center justify-center transition ${active ? "bg-sky-600 border-sky-400 text-white" : (blk ? "bg-rose-950/60 border-rose-500/40 text-rose-200" : "bg-slate-900/90 border-slate-800 text-slate-200")}">
-                <span>${d}</span>
-                ${blk ? `<span class="text-[8px] text-rose-300">🔒</span>` : (cnt > 0 ? `<span class="text-[9px] text-sky-300 font-extrabold">${cnt}</span>` : "")}
+              <button type="button" data-calday="${ds}" class="cal-day-btn relative h-11 rounded-xl border text-xs font-semibold flex flex-col items-center justify-center transition ${active ? "bg-white border-white text-zinc-950 font-bold" : (blk ? "bg-rose-500/10 border-rose-500/30 text-rose-300" : "bg-zinc-950/90 border-white/[0.06] text-zinc-300 hover:border-white/[0.14]")}">
+                <span class="num">${d}</span>
+                ${blk ? `<span class="w-1.5 h-1.5 rounded-full bg-rose-400 mt-0.5"></span>` : (cnt > 0 ? `<span class="num text-[9px] ${active ? "text-sky-700" : "text-sky-400"} font-bold leading-none mt-0.5">${cnt}</span>` : "")}
               </button>
             `;
           }
 
           container.innerHTML = `
             ${subTabsHtml}
-            <div class="glass-card rounded-2xl p-3.5 space-y-3">
+            <div class="surface-card rounded-3xl p-4 space-y-3">
               <div class="flex items-center justify-between">
-                <h2 class="text-xs font-extrabold text-white">📆 تقويم شهر ${escapeHtml(ym)}</h2>
-                <span class="text-[10px] text-slate-400">🔒 = يوم مقفول (كومبليت)</span>
+                <h2 class="text-xs font-bold text-white">تقويم <span class="num">${escapeHtml(ym)}</span></h2>
+                <span class="inline-flex items-center gap-1.5 text-[10px] text-zinc-400"><span class="w-2 h-2 rounded-full bg-rose-400"></span>مقفول (كومبليت)</span>
               </div>
               <div class="grid grid-cols-7 gap-1.5">${cellsHtml}</div>
             </div>
 
-            <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="surface-card rounded-3xl p-4 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div>
-                  <h3 class="text-xs font-extrabold text-white">تفاصيل يوم ${escapeHtml(selDate)}</h3>
-                  <p class="text-[11px] ${isSelBlocked ? "text-rose-400" : "text-emerald-400"}">${isSelBlocked ? "🔒 هذا اليوم مقفول (كومبليت)" : "🔓 اليوم متاح للإجازات"}</p>
+                  <h3 class="num text-xs font-bold text-white">${escapeHtml(selDate)}</h3>
+                  <p class="text-[11px] mt-0.5 ${isSelBlocked ? "text-rose-400" : "text-emerald-400"}">${isSelBlocked ? "اليوم مقفول (كومبليت)" : "اليوم متاح للإجازات"}</p>
                 </div>
                 ${user.isLeader ? `
-                  <button type="button" id="toggleBlockBtn" class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition ${isSelBlocked ? "bg-emerald-600 hover:bg-emerald-500 text-white" : "bg-rose-600 hover:bg-rose-500 text-white"}">
-                    ${isSelBlocked ? "🔓 فتح اليوم" : "🔒 قفل (كومبليت)"}
+                  <button type="button" id="toggleBlockBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${isSelBlocked ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" : "bg-rose-500/15 text-rose-300 border border-rose-500/30"}">
+                    ${isSelBlocked ? "فتح اليوم" : "قفل اليوم"}
                   </button>
                 ` : ""}
               </div>
               ${selLeaves.length === 0
-                ? `<p class="text-xs text-slate-400">لا توجد إجازات مسجلة في هذا اليوم.</p>`
+                ? `<p class="text-xs text-zinc-500">لا توجد إجازات مسجلة في هذا اليوم.</p>`
                 : selLeaves.map(lv => `
-                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-zinc-950/80 border border-white/[0.05]">
                       <div class="min-w-0">
-                        <p class="text-xs font-bold text-white truncate">${escapeHtml(lv.name)}</p>
-                        <p class="text-[11px] text-slate-400">${escapeHtml(lv.pos)} • ${escapeHtml(lv.leaveType)}</p>
+                        <p class="text-xs font-bold text-zinc-100 truncate">${escapeHtml(lv.name)}</p>
+                        <p class="text-[11px] text-zinc-500 mt-0.5">${escapeHtml(lv.pos)} • ${escapeHtml(lv.leaveType)}</p>
                       </div>
-                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg ${lv.status === "مقبول" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${escapeHtml(lv.status)}</span>
+                      <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full ${lv.status === "مقبول" ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-300"}">${escapeHtml(lv.status)}</span>
                     </div>
                   `).join("")
               }
@@ -823,10 +903,10 @@
               } else {
                 if (isSelBlocked) {
                   state.data.blockedDates = state.data.blockedDates.filter(b => b.date !== selDate);
-                  showToast(`🔓 تم فتح يوم ${selDate}`, "success");
+                  showToast(`تم فتح يوم ${selDate}`, "success");
                 } else {
                   state.data.blockedDates.push({ date: selDate, status: "كومبليت", reason: "بقرار الإدارة", by: user.name });
-                  showToast(`🔒 تم قفل يوم ${selDate} (كومبليت)`, "warn");
+                  showToast(`تم قفل يوم ${selDate} (كومبليت)`, "warn");
                 }
                 render();
               }
@@ -835,18 +915,17 @@
           return;
         }
 
-        // Requests sub-tab
         const filters = ["معلق", "مقبول", "مرفوض", "الكل"];
         const list = state.data.requests.filter(r => state.leaveFilter === "الكل" ? true : r.status === state.leaveFilter);
 
         container.innerHTML = `
           ${subTabsHtml}
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             ${filters.map(f => {
               const cnt = f === "الكل" ? state.data.requests.length : state.data.requests.filter(r => r.status === f).length;
               return `
-                <button type="button" data-lfilter="${f}" class="lfilter-btn px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition ${state.leaveFilter === f ? "bg-sky-600 text-white" : "bg-slate-800/80 text-slate-300 border border-slate-700/70"}">
-                  ${f} (${cnt})
+                <button type="button" data-lfilter="${f}" class="lfilter-btn px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition ${state.leaveFilter === f ? "bg-sky-500/20 text-sky-300 border border-sky-500/40" : "bg-zinc-900 text-zinc-400 border border-white/[0.06]"}">
+                  ${f} <span class="num opacity-75">(${cnt})</span>
                 </button>
               `;
             }).join("")}
@@ -854,24 +933,24 @@
 
           <div class="space-y-2.5">
             ${list.length === 0
-              ? `<div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">لا توجد طلبات في هذا القسم حالياً.</div>`
+              ? `<div class="surface-card rounded-3xl p-8 text-center text-xs text-zinc-500">لا توجد طلبات في هذا القسم حالياً</div>`
               : list.map(req => {
-                  const statusStyle = req.status === "مقبول" ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
-                    : (req.status === "مرفوض" ? "bg-rose-500/20 text-rose-300 border-rose-500/30" : "bg-amber-500/20 text-amber-300 border-amber-500/30");
+                  const statusStyle = req.status === "مقبول" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                    : (req.status === "مرفوض" ? "bg-rose-500/10 text-rose-400 border-rose-500/25" : "bg-amber-500/10 text-amber-300 border-amber-500/25");
                   return `
-                    <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+                    <div class="surface-card rounded-3xl p-4 space-y-3">
                       <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
-                          <p class="text-sm font-extrabold text-white truncate">${escapeHtml(req.name)}</p>
-                          <p class="text-[11px] text-slate-400">كود: <span class="text-sky-300 font-bold">${escapeHtml(req.code)}</span> • ${escapeHtml(req.leaveType)} • ${escapeHtml(req.date)}</p>
+                          <p class="text-xs font-bold text-white truncate">${escapeHtml(req.name)}</p>
+                          <p class="text-[11px] text-zinc-400 mt-0.5"><span class="num text-sky-400 font-semibold">${escapeHtml(req.code)}</span> • ${escapeHtml(req.leaveType)} • <span class="num">${escapeHtml(req.date)}</span></p>
                         </div>
-                        <span class="text-[10px] font-bold px-2.5 py-1 rounded-full border shrink-0 ${statusStyle}">${escapeHtml(req.status)}</span>
+                        <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full border shrink-0 ${statusStyle}">${escapeHtml(req.status)}</span>
                       </div>
-                      <p class="text-xs text-slate-300 bg-slate-900/70 rounded-xl px-3 py-2 border border-slate-800">📝 ${escapeHtml(req.reason || "بدون سبب")}</p>
+                      <p class="text-xs text-zinc-300 bg-zinc-950/90 rounded-xl px-3 py-2 border border-white/[0.05]">${escapeHtml(req.reason || "بدون سبب")}</p>
                       ${(req.status === "معلق" && user.isLeader) ? `
-                        <div class="grid grid-cols-2 gap-2 pt-0.5">
-                          <button type="button" data-review-id="${escapeHtml(req.id)}" data-decision="مقبول" class="review-leave-btn py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">✅ قبول</button>
-                          <button type="button" data-review-id="${escapeHtml(req.id)}" data-decision="مرفوض" class="review-leave-btn py-2 rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-xs transition">❌ رفض</button>
+                        <div class="grid grid-cols-2 gap-2">
+                          <button type="button" data-review-id="${escapeHtml(req.id)}" data-decision="مقبول" class="review-leave-btn py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs transition">قبول</button>
+                          <button type="button" data-review-id="${escapeHtml(req.id)}" data-decision="مرفوض" class="review-leave-btn py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold text-xs transition">رفض</button>
                         </div>
                       ` : ""}
                     </div>
@@ -900,7 +979,7 @@
             } else {
               const target = state.data.requests.find(r => r.id === reqId);
               if (target) target.status = decision;
-              showToast(`تم تحديث الطلب ${reqId} إلى: ${decision}`, decision === "مقبول" ? "success" : "warn");
+              showToast(`تم تحديث الطلب إلى: ${decision}`, decision === "مقبول" ? "success" : "warn");
               render();
             }
           });
@@ -910,11 +989,11 @@
       function renderQuickLog(container) {
         const user = getCurrentUser();
         const types = [
-          { id: "absence", icon: "🚫", label: "غياب" },
-          { id: "compliance", icon: "📸", label: "تصوير" },
-          { id: "defect", icon: "🔧", label: "دفكت" }
+          { id: "absence", icon: "user-x", label: "غياب" },
+          { id: "compliance", icon: "camera", label: "تصوير" },
+          { id: "defect", icon: "wrench", label: "دفكت" }
         ];
-        if (user.isLeader) types.push({ id: "leave", icon: "🌴", label: "إجازة" });
+        if (user.isLeader) types.push({ id: "leave", icon: "calendar-check", label: "إجازة" });
 
         const q = state.empSearch.trim().toLowerCase();
         const filteredEmps = state.data.employees.filter(e =>
@@ -922,56 +1001,59 @@
         );
 
         container.innerHTML = `
-          <div class="glass-card rounded-2xl p-4 space-y-3.5">
+          <div class="surface-card rounded-3xl p-4 space-y-4">
             <div>
-              <h2 class="text-sm font-extrabold text-white">✍️ تسجيل فوري + إشعار تيليجرام</h2>
-              <p class="text-[11px] text-slate-400 mt-0.5">يُسجل في الشيت ويبعت إشعار فوري للعامل على تيليجرام، ويفعّل الإنذار المبكر عند ≥ 2 في السنة.</p>
+              <h2 class="text-sm font-bold text-white">تسجيل إجراء سريع</h2>
+              <p class="text-[11px] text-zinc-500 mt-0.5">يُحفظ في الشيت مع إشعار فوري للعامل وإنذار السنة عند ≥ 2</p>
             </div>
 
             <div class="grid ${types.length === 4 ? "grid-cols-4" : "grid-cols-3"} gap-1.5">
-              ${types.map(t => `
-                <button type="button" data-qtype="${t.id}" class="qtype-btn py-2 px-1 rounded-xl border text-center transition ${state.quickLogType === t.id ? "bg-sky-600 border-sky-400 text-white font-extrabold" : "bg-slate-900 border-slate-800 text-slate-300"}">
-                  <div class="text-base">${t.icon}</div>
-                  <div class="text-[10px] mt-0.5">${t.label}</div>
-                </button>
-              `).join("")}
+              ${types.map(t => {
+                const active = state.quickLogType === t.id;
+                return `
+                  <button type="button" data-qtype="${t.id}" class="qtype-btn py-2.5 px-1 rounded-2xl border flex flex-col items-center justify-center gap-1.5 transition ${active ? "bg-white border-white text-zinc-950 font-bold" : "bg-zinc-950/90 border-white/[0.06] text-zinc-400 hover:text-zinc-200"}">
+                    <i data-lucide="${t.icon}" class="w-4 h-4"></i>
+                    <span class="text-[10px]">${t.label}</span>
+                  </button>
+                `;
+              }).join("")}
             </div>
 
             <form id="quickLogForm" class="space-y-3">
               <div>
-                <label for="empSearchInput" class="block text-xs font-bold text-slate-300 mb-1">بحث عن العامل (بالكود أو الاسم)</label>
-                <input id="empSearchInput" type="text" value="${escapeHtml(state.empSearch)}" placeholder="مثال: 2670 أو Belal..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+                <label for="empSearchInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">بحث عن العامل</label>
+                <input id="empSearchInput" type="text" value="${escapeHtml(state.empSearch)}" placeholder="الكود أو الاسم..." class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-sky-500/60" />
               </div>
 
               <div>
-                <label for="empSelect" class="block text-xs font-bold text-slate-300 mb-1">اختر العامل (${filteredEmps.length})</label>
-                <select id="empSelect" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-xs text-white">
-                  ${filteredEmps.map(e => `<option value="${escapeHtml(e.code)}">${escapeHtml(e.code)} — ${escapeHtml(e.name)} (${escapeHtml(e.pos)}) ${e.hasTelegram ? "✈️" : ""}</option>`).join("")}
+                <label for="empSelect" class="block text-[11px] font-semibold text-zinc-400 mb-1">العامل (${filteredEmps.length})</label>
+                <select id="empSelect" required class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-sky-500/60">
+                  ${filteredEmps.map(e => `<option value="${escapeHtml(e.code)}">${escapeHtml(e.code)} — ${escapeHtml(e.name)} (${escapeHtml(e.pos)})</option>`).join("")}
                 </select>
               </div>
 
               ${state.quickLogType === "leave" ? `
                 <div>
-                  <label class="block text-xs font-bold text-slate-300 mb-1">نوع الإجازة</label>
+                  <label class="block text-[11px] font-semibold text-zinc-400 mb-1">نوع الإجازة</label>
                   <div class="grid grid-cols-4 gap-1.5">
                     ${["اعتيادي", "عارضة", "مرضي", "ستوب لاين"].map(lt => `
-                      <button type="button" data-mlt="${lt}" class="mlt-btn py-2 rounded-xl border text-[10px] font-bold ${state.mgrLeaveType === lt ? "bg-emerald-600 border-emerald-400 text-white" : "bg-slate-900 border-slate-800 text-slate-300"}">${lt}</button>
+                      <button type="button" data-mlt="${lt}" class="mlt-btn py-2 rounded-xl border text-[10px] font-bold transition ${state.mgrLeaveType === lt ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-300" : "bg-zinc-950 border-white/[0.06] text-zinc-400"}">${lt}</button>
                     `).join("")}
                   </div>
                 </div>
               ` : ""}
 
               <div>
-                <label for="logDateInput" class="block text-xs font-bold text-slate-300 mb-1">التاريخ</label>
-                <input id="logDateInput" type="date" value="2026-12-20" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+                <label for="logDateInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">التاريخ</label>
+                <input id="logDateInput" type="date" value="2026-12-20" required class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white" />
               </div>
               <div>
-                <label for="logNoteInput" class="block text-xs font-bold text-slate-300 mb-1">التفاصيل / السبب</label>
-                <input id="logNoteInput" type="text" placeholder="${state.quickLogType === "leave" ? "بمعرفة الإدارة" : (state.quickLogType === "absence" ? "غياب بدون إذن" : (state.quickLogType === "compliance" ? "نوع المخالفة..." : "نوع الدفكت..."))}" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+                <label for="logNoteInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">التفاصيل</label>
+                <input id="logNoteInput" type="text" placeholder="${state.quickLogType === "leave" ? "بمعرفة الإدارة" : (state.quickLogType === "absence" ? "غياب بدون إذن" : (state.quickLogType === "compliance" ? "نوع المخالفة..." : "نوع الدفكت..."))}" class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white" />
               </div>
 
-              <button id="submitQuickLogBtn" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-l from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-lg transition">
-                ${state.quickLogType === "leave" ? "تسجيل الإجازة وإشعار العامل" : "تسجيل وإرسال الإشعار الآن"}
+              <button id="submitQuickLogBtn" type="submit" class="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition">
+                ${state.quickLogType === "leave" ? "تسجيل الإجازة" : "حفظ وإرسال الإشعار"}
               </button>
             </form>
           </div>
@@ -988,7 +1070,7 @@
           const sel = document.getElementById("empSelect");
           const qNow = state.empSearch.trim().toLowerCase();
           const matched = state.data.employees.filter(e => !qNow || String(e.code).toLowerCase().includes(qNow) || String(e.name).toLowerCase().includes(qNow) || String(e.pos).toLowerCase().includes(qNow));
-          sel.innerHTML = matched.map(e => `<option value="${escapeHtml(e.code)}">${escapeHtml(e.code)} — ${escapeHtml(e.name)} (${escapeHtml(e.pos)}) ${e.hasTelegram ? "✈️" : ""}</option>`).join("");
+          sel.innerHTML = matched.map(e => `<option value="${escapeHtml(e.code)}">${escapeHtml(e.code)} — ${escapeHtml(e.name)} (${escapeHtml(e.pos)})</option>`).join("");
         });
 
         document.getElementById("quickLogForm").addEventListener("submit", async (ev) => {
@@ -996,7 +1078,7 @@
           const targetCode = document.getElementById("empSelect").value;
           const dateVal = document.getElementById("logDateInput").value;
           const noteVal = document.getElementById("logNoteInput").value.trim();
-          if (!targetCode) { showToast("اختر العامل أولاً.", "error"); return; }
+          if (!targetCode) { showToast("اختر العامل أولاً", "error"); return; }
 
           if (state.liveMode) {
             const btn = document.getElementById("submitQuickLogBtn");
@@ -1007,7 +1089,7 @@
                 : { webapp_action: "quick_log", category: state.quickLogType, targetCode, date: dateVal, note: noteVal };
               const res = await postLiveAction(payload);
               if (res && res.ok) {
-                showToast(res.isRedFlag ? `🚨 ${res.message} — تم إرسال إنذار مبكر!` : `✅ ${res.message}`, res.isRedFlag ? "warn" : "success");
+                showToast(res.isRedFlag ? `${res.message} — تم تفعيل إنذار السنة` : res.message, res.isRedFlag ? "warn" : "success");
                 await fetchLiveBootstrap();
               } else { showToast((res && res.message) || "تعذر التسجيل", "error"); btn.disabled = false; }
             } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); btn.disabled = false; }
@@ -1015,14 +1097,14 @@
             const emp = state.data.employees.find(e => e.code === targetCode);
             if (state.quickLogType === "leave") {
               state.data.requests.unshift({ id: "REQ-" + String(Date.now()).slice(-6), code: targetCode, name: emp ? emp.name : targetCode, pos: emp ? emp.pos : "-", date: dateVal, days: 1, status: "مقبول", reason: noteVal || "بمعرفة الإدارة", leaveType: state.mgrLeaveType });
-              showToast(`✅ تم تسجيل إجازة (${state.mgrLeaveType}) لـ ${emp ? emp.name : targetCode}`, "success");
+              showToast(`تم تسجيل إجازة (${state.mgrLeaveType}) لـ ${emp ? shortName(emp.name) : targetCode}`, "success");
             } else {
               const bucketKey = state.quickLogType === "absence" ? "absences" : (state.quickLogType === "compliance" ? "compliance" : "defects");
               const list = state.data.redFlags[bucketKey];
               const existing = list.find(x => x.code === targetCode);
               if (existing) { existing.count += 1; existing.lastDate = dateVal; }
               else if (emp) list.unshift({ code: emp.code, name: emp.name, pos: emp.pos, count: 2, lastDate: dateVal });
-              showToast(`🚨 تم التسجيل لـ ${emp ? emp.name : targetCode} + إشعار تيليجرام + إنذار السنة!`, "warn");
+              showToast(`تم التسجيل + إشعار العامل + إنذار السنة`, "warn");
             }
             document.getElementById("logNoteInput").value = "";
             render();
@@ -1037,94 +1119,86 @@
         );
         const linkedCount = state.data.employees.filter(e => e.hasTelegram).length;
 
-        container.innerHTML = `
-          <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-extrabold text-white">👷 دليل وملفات العمال</h2>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-bold">تيليجرام: ${linkedCount}/${state.data.employees.length}</span>
+        const renderRows = (items) => items.map(e => `
+          <button type="button" data-wpcode="${escapeHtml(e.code)}" class="open-wp-btn w-full surface-card rounded-2xl p-3.5 text-right hover:border-white/[0.16] transition flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full shrink-0 ${e.hasTelegram ? "bg-emerald-400" : "bg-zinc-600"}"></span>
+                <p class="text-xs font-bold text-white truncate">${escapeHtml(e.name)}</p>
+              </div>
+              <p class="text-[11px] text-zinc-500 mt-0.5"><span class="num text-zinc-300 font-semibold">${escapeHtml(e.code)}</span> • ${escapeHtml(e.pos)}</p>
             </div>
-            <input id="dirSearchInput" type="text" value="${escapeHtml(state.dirSearch)}" placeholder="ابحث بالاسم أو الكود أو البوزيشن (مثال: KX01)..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
-          </div>
+            <div class="flex items-center gap-1 shrink-0 num text-[10px] font-semibold">
+              <span class="px-2 py-0.5 rounded-lg ${(e.absCount || 0) >= 2 ? "bg-rose-500/15 text-rose-400 border border-rose-500/25" : "bg-zinc-900 text-zinc-500"}">غ ${e.absCount || 0}</span>
+              <span class="px-2 py-0.5 rounded-lg ${(e.compCount || 0) >= 2 ? "bg-amber-500/15 text-amber-300 border border-amber-500/25" : "bg-zinc-900 text-zinc-500"}">ص ${e.compCount || 0}</span>
+              <span class="px-2 py-0.5 rounded-lg ${(e.defCount || 0) >= 2 ? "bg-orange-500/15 text-orange-400 border border-orange-500/25" : "bg-zinc-900 text-zinc-500"}">د ${e.defCount || 0}</span>
+            </div>
+          </button>
+        `).join("");
 
-          <div id="workersListContainer" class="space-y-2">
-            ${emps.map(e => `
-              <button type="button" data-wpcode="${escapeHtml(e.code)}" class="open-wp-btn w-full glass-card rounded-2xl p-3 text-right hover:border-sky-500/40 transition flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <p class="text-xs font-extrabold text-white truncate">${escapeHtml(e.name)} ${e.hasTelegram ? "✈️" : ""}</p>
-                  <p class="text-[11px] text-slate-400">كود: <span class="text-sky-300 font-bold">${escapeHtml(e.code)}</span> • ${escapeHtml(e.pos)}</p>
-                </div>
-                <div class="flex items-center gap-1 shrink-0 text-[10px] font-bold">
-                  <span class="px-1.5 py-0.5 rounded-md ${(e.absCount || 0) >= 2 ? "bg-rose-500/25 text-rose-300" : "bg-slate-800 text-slate-400"}">🚫${e.absCount || 0}</span>
-                  <span class="px-1.5 py-0.5 rounded-md ${(e.compCount || 0) >= 2 ? "bg-amber-500/25 text-amber-300" : "bg-slate-800 text-slate-400"}">📸${e.compCount || 0}</span>
-                  <span class="px-1.5 py-0.5 rounded-md ${(e.defCount || 0) >= 2 ? "bg-orange-500/25 text-orange-300" : "bg-slate-800 text-slate-400"}">🔧${e.defCount || 0}</span>
-                </div>
-              </button>
-            `).join("")}
+        container.innerHTML = `
+          <div class="surface-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white">دليل العمال</h2>
+              <span class="num text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-zinc-900 border border-white/[0.08] text-emerald-400">تيليجرام ${linkedCount}/${state.data.employees.length}</span>
+            </div>
+            <input id="dirSearchInput" type="text" value="${escapeHtml(state.dirSearch)}" placeholder="ابحث بالاسم أو الكود أو البوزيشن..." class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-sky-500/60" />
           </div>
+          <div id="workersListContainer" class="space-y-2">${renderRows(emps)}</div>
         `;
 
-        const bindWpBtns = () => {
+        const bindWp = () => {
           container.querySelectorAll(".open-wp-btn").forEach(btn => {
             btn.addEventListener("click", () => openWorkerProfile(btn.getAttribute("data-wpcode")));
           });
         };
-        bindWpBtns();
+        bindWp();
 
         document.getElementById("dirSearchInput").addEventListener("input", (ev) => {
           state.dirSearch = ev.target.value;
           const qNow = state.dirSearch.trim().toLowerCase();
-          const matched = state.data.employees.filter(e =>
-            !qNow || String(e.code).toLowerCase().includes(qNow) || String(e.name).toLowerCase().includes(qNow) || String(e.pos).toLowerCase().includes(qNow)
-          );
-          const listEl = document.getElementById("workersListContainer");
-          listEl.innerHTML = matched.map(e => `
-            <button type="button" data-wpcode="${escapeHtml(e.code)}" class="open-wp-btn w-full glass-card rounded-2xl p-3 text-right hover:border-sky-500/40 transition flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <p class="text-xs font-extrabold text-white truncate">${escapeHtml(e.name)} ${e.hasTelegram ? "✈️" : ""}</p>
-                <p class="text-[11px] text-slate-400">كود: <span class="text-sky-300 font-bold">${escapeHtml(e.code)}</span> • ${escapeHtml(e.pos)}</p>
-              </div>
-              <div class="flex items-center gap-1 shrink-0 text-[10px] font-bold">
-                <span class="px-1.5 py-0.5 rounded-md ${(e.absCount || 0) >= 2 ? "bg-rose-500/25 text-rose-300" : "bg-slate-800 text-slate-400"}">🚫${e.absCount || 0}</span>
-                <span class="px-1.5 py-0.5 rounded-md ${(e.compCount || 0) >= 2 ? "bg-amber-500/25 text-amber-300" : "bg-slate-800 text-slate-400"}">📸${e.compCount || 0}</span>
-                <span class="px-1.5 py-0.5 rounded-md ${(e.defCount || 0) >= 2 ? "bg-orange-500/25 text-orange-300" : "bg-slate-800 text-slate-400"}">🔧${e.defCount || 0}</span>
-              </div>
-            </button>
-          `).join("");
-          bindWpBtns();
+          const matched = state.data.employees.filter(e => !qNow || String(e.code).toLowerCase().includes(qNow) || String(e.name).toLowerCase().includes(qNow) || String(e.pos).toLowerCase().includes(qNow));
+          document.getElementById("workersListContainer").innerHTML = renderRows(matched);
+          bindWp();
         });
       }
 
       function renderLeaderAlerts(container) {
         const tabs = [
           { id: "all", label: "الكل" },
-          { id: "absences", label: `🚫 غياب (${state.data.redFlags.absences.length})` },
-          { id: "compliance", label: `📸 تصوير (${state.data.redFlags.compliance.length})` },
-          { id: "defects", label: `🔧 دفكت (${state.data.redFlags.defects.length})` }
+          { id: "absences", label: `غياب (${state.data.redFlags.absences.length})` },
+          { id: "compliance", label: `تصوير (${state.data.redFlags.compliance.length})` },
+          { id: "defects", label: `دفكت (${state.data.redFlags.defects.length})` }
         ];
         const sections = [];
-        if (state.alertFilter === "all" || state.alertFilter === "absences") sections.push({ title: "🚫 غياب بدون إذن (≥ 2 في السنة)", unit: "يوم", color: "text-rose-400", items: state.data.redFlags.absences });
-        if (state.alertFilter === "all" || state.alertFilter === "compliance") sections.push({ title: "📸 كومبلاينس / تصوير (≥ 2 في السنة)", unit: "صورة", color: "text-amber-300", items: state.data.redFlags.compliance });
-        if (state.alertFilter === "all" || state.alertFilter === "defects") sections.push({ title: "🔧 دفكتات جودة (≥ 2 في السنة)", unit: "دفكت", color: "text-orange-400", items: state.data.redFlags.defects });
+        if (state.alertFilter === "all" || state.alertFilter === "absences") sections.push({ title: "غياب بدون إذن (≥ 2)", unit: "يوم", accent: "text-rose-400", items: state.data.redFlags.absences });
+        if (state.alertFilter === "all" || state.alertFilter === "compliance") sections.push({ title: "كومبلاينس / تصوير (≥ 2)", unit: "صورة", accent: "text-amber-400", items: state.data.redFlags.compliance });
+        if (state.alertFilter === "all" || state.alertFilter === "defects") sections.push({ title: "دفكتات جودة (≥ 2)", unit: "دفكت", accent: "text-orange-400", items: state.data.redFlags.defects });
 
         container.innerHTML = `
-          <div class="glass-card rounded-2xl p-3.5 border-rose-500/30">
-            <h2 class="text-sm font-extrabold text-white">🚨 إنذارات سنة ${escapeHtml(state.data.year)} (الحد ≥ 2)</h2>
-            <p class="text-[11px] text-slate-400 mt-0.5">اضغط على أي عامل لعرض ملفه الكامل.</p>
+          <div class="surface-card rounded-3xl p-4 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-white">إنذارات سنة <span class="num">${escapeHtml(state.data.year)}</span></h2>
+              <p class="text-[11px] text-zinc-500 mt-0.5">اضغط على أي عامل لعرض ملفه الكامل</p>
+            </div>
+            <span class="num text-xs font-bold px-2.5 py-1 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/25">≥ 2</span>
           </div>
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
-            ${tabs.map(t => `<button type="button" data-afilter="${t.id}" class="afilter-btn px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition ${state.alertFilter === t.id ? "bg-rose-600 text-white" : "bg-slate-800/80 text-slate-300 border border-slate-700/70"}">${t.label}</button>`).join("")}
+
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            ${tabs.map(t => `<button type="button" data-afilter="${t.id}" class="afilter-btn px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition ${state.alertFilter === t.id ? "bg-white text-zinc-950 font-bold" : "bg-zinc-900 text-zinc-400 border border-white/[0.06]"}">${t.label}</button>`).join("")}
           </div>
+
           <div class="space-y-3">
             ${sections.map(sec => `
-              <div class="glass-card rounded-2xl p-3.5 space-y-2">
-                <h3 class="text-xs font-extrabold ${sec.color}">${sec.title}</h3>
-                ${sec.items.length === 0 ? `<p class="text-xs text-emerald-400">✅ لا يوجد عمال في هذه الفئة.</p>` : sec.items.map(w => `
-                  <button type="button" data-wpcode="${escapeHtml(w.code)}" class="alert-wp-btn w-full text-right flex items-center justify-between p-2.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-slate-800 transition">
+              <div class="surface-card rounded-3xl p-4 space-y-2.5">
+                <h3 class="text-xs font-bold ${sec.accent}">${sec.title}</h3>
+                ${sec.items.length === 0 ? `<p class="text-xs text-zinc-500">لا يوجد عمال في هذه الفئة</p>` : sec.items.map(w => `
+                  <button type="button" data-wpcode="${escapeHtml(w.code)}" class="alert-wp-btn w-full text-right flex items-center justify-between p-3 rounded-2xl bg-zinc-950/90 hover:bg-zinc-900 border border-white/[0.05] transition">
                     <div class="min-w-0">
-                      <p class="text-xs font-bold text-white truncate">${escapeHtml(w.name)}</p>
-                      <p class="text-[11px] text-slate-400">كود: ${escapeHtml(w.code)} • ${escapeHtml(w.pos)} • آخر تاريخ: ${escapeHtml(w.lastDate)}</p>
+                      <p class="text-xs font-bold text-zinc-100 truncate">${escapeHtml(w.name)}</p>
+                      <p class="text-[11px] text-zinc-500 mt-0.5"><span class="num">${escapeHtml(w.code)}</span> • ${escapeHtml(w.pos)} • <span class="num">${escapeHtml(w.lastDate)}</span></p>
                     </div>
-                    <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-extrabold shrink-0">${w.count} ${sec.unit}</span>
+                    <span class="num px-2.5 py-1 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 text-xs font-bold shrink-0">${w.count} ${sec.unit}</span>
                   </button>
                 `).join("")}
               </div>
@@ -1144,36 +1218,36 @@
         const user = getCurrentUser();
         const myReqs = state.data.requests.filter(r => String(r.code) === String(user.code));
         container.innerHTML = `
-          <div class="glass-card rounded-2xl p-4 space-y-3.5">
+          <div class="surface-card rounded-3xl p-4 space-y-4">
             <div>
-              <h2 class="text-sm font-extrabold text-white">📅 تقديم طلب إجازة جديد</h2>
-              <p class="text-[11px] text-slate-400 mt-0.5">يصل الطلب فوراً للقيادة ويتم إشعارك بالرد على تيليجرام.</p>
+              <h2 class="text-sm font-bold text-white">طلب إجازة جديد</h2>
+              <p class="text-[11px] text-zinc-500 mt-0.5">يُرسل مباشرة للقيادة مع إشعار بالرد على تيليجرام</p>
             </div>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" data-wtype="اعتيادي" class="wtype-btn py-2.5 rounded-xl border text-xs font-extrabold ${state.workerLeaveType === "اعتيادي" ? "bg-emerald-600 border-emerald-400 text-white" : "bg-slate-900 border-slate-800 text-slate-300"}">🌴 اعتيادي</button>
-              <button type="button" data-wtype="عارضة" class="wtype-btn py-2.5 rounded-xl border text-xs font-extrabold ${state.workerLeaveType === "عارضة" ? "bg-amber-600 border-amber-400 text-white" : "bg-slate-900 border-slate-800 text-slate-300"}">⚡ عارضة</button>
+              <button type="button" data-wtype="اعتيادي" class="wtype-btn py-2.5 rounded-xl border text-xs font-bold transition ${state.workerLeaveType === "اعتيادي" ? "bg-white border-white text-zinc-950" : "bg-zinc-950 border-white/[0.07] text-zinc-400"}">اعتيادي</button>
+              <button type="button" data-wtype="عارضة" class="wtype-btn py-2.5 rounded-xl border text-xs font-bold transition ${state.workerLeaveType === "عارضة" ? "bg-white border-white text-zinc-950" : "bg-zinc-950 border-white/[0.07] text-zinc-400"}">عارضة</button>
             </div>
             <form id="workerLeaveForm" class="space-y-3">
               <div>
-                <label for="wDateInput" class="block text-xs font-bold text-slate-300 mb-1">تاريخ الإجازة</label>
-                <input id="wDateInput" type="date" value="2026-12-22" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+                <label for="wDateInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">تاريخ الإجازة</label>
+                <input id="wDateInput" type="date" value="2026-12-22" required class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white" />
               </div>
               <div>
-                <label for="wReasonInput" class="block text-xs font-bold text-slate-300 mb-1">سبب الإجازة</label>
-                <input id="wReasonInput" type="text" required placeholder="اكتب السبب باختصار..." class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-xs text-white" />
+                <label for="wReasonInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">السبب</label>
+                <input id="wReasonInput" type="text" required placeholder="اكتب السبب باختصار..." class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white" />
               </div>
-              <button id="submitWorkerLeaveBtn" type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg">إرسال طلب الإجازة</button>
+              <button id="submitWorkerLeaveBtn" type="submit" class="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition">إرسال الطلب</button>
             </form>
           </div>
-          <div class="glass-card rounded-2xl p-4 space-y-2.5">
-            <h3 class="text-xs font-extrabold text-slate-200">🗂️ طلبات إجازاتي الأخيرة</h3>
-            ${myReqs.length === 0 ? `<p class="text-xs text-slate-400">لا توجد طلبات مسجلة بعد.</p>` : myReqs.map(r => `
-              <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div class="surface-card rounded-3xl p-4 space-y-2.5">
+            <h3 class="text-xs font-bold text-zinc-200">طلباتي الأخيرة</h3>
+            ${myReqs.length === 0 ? `<p class="text-xs text-zinc-500">لا توجد طلبات مسجلة بعد</p>` : myReqs.map(r => `
+              <div class="flex items-center justify-between p-3 rounded-2xl bg-zinc-950/90 border border-white/[0.05]">
                 <div>
-                  <p class="text-xs font-bold text-white">${escapeHtml(r.date)} • ${escapeHtml(r.leaveType)}</p>
-                  <p class="text-[11px] text-slate-400">${escapeHtml(r.reason)}</p>
+                  <p class="text-xs font-bold text-white"><span class="num">${escapeHtml(r.date)}</span> • ${escapeHtml(r.leaveType)}</p>
+                  <p class="text-[11px] text-zinc-500 mt-0.5">${escapeHtml(r.reason)}</p>
                 </div>
-                <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${r.status === "مقبول" ? "bg-emerald-500/20 text-emerald-300" : (r.status === "مرفوض" ? "bg-rose-500/20 text-rose-300" : "bg-amber-500/20 text-amber-300")}">${escapeHtml(r.status)}</span>
+                <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full ${r.status === "مقبول" ? "bg-emerald-500/10 text-emerald-400" : (r.status === "مرفوض" ? "bg-rose-500/10 text-rose-400" : "bg-amber-500/10 text-amber-300")}">${escapeHtml(r.status)}</span>
               </div>
             `).join("")}
           </div>
@@ -1195,7 +1269,7 @@
             } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); btn.disabled = false; }
           } else {
             state.data.requests.unshift({ id: "REQ-" + String(Date.now()).slice(-6), code: user.code, name: user.name, pos: user.position, date: dateVal, days: 1, status: "معلق", reason: reasonVal, leaveType: state.workerLeaveType });
-            showToast(`✅ تم إرسال طلب إجازة (${state.workerLeaveType}) بتاريخ ${dateVal}`, "success");
+            showToast(`تم إرسال طلب إجازة (${state.workerLeaveType}) بتاريخ ${dateVal}`, "success");
             render();
           }
         });
@@ -1205,21 +1279,21 @@
         const rec = state.data.myRecord;
         container.innerHTML = `
           <div class="grid grid-cols-3 gap-2">
-            <div class="glass-card rounded-2xl p-3 text-center"><p class="text-[11px] text-slate-400">🚫 غياب</p><p class="text-xl font-extrabold ${rec.absences.length >= 2 ? "text-rose-400" : "text-white"} mt-1">${rec.absences.length}</p></div>
-            <div class="glass-card rounded-2xl p-3 text-center"><p class="text-[11px] text-slate-400">📸 تصوير</p><p class="text-xl font-extrabold ${rec.compliance.length >= 2 ? "text-amber-300" : "text-white"} mt-1">${rec.compliance.length}</p></div>
-            <div class="glass-card rounded-2xl p-3 text-center"><p class="text-[11px] text-slate-400">🔧 دفكت</p><p class="text-xl font-extrabold ${rec.defects.length >= 2 ? "text-orange-400" : "text-white"} mt-1">${rec.defects.length}</p></div>
+            <div class="surface-card rounded-2xl p-3 text-center"><p class="text-[10px] text-zinc-500">غياب</p><p class="num text-xl font-bold ${rec.absences.length >= 2 ? "text-rose-400" : "text-white"} mt-1">${rec.absences.length}</p></div>
+            <div class="surface-card rounded-2xl p-3 text-center"><p class="text-[10px] text-zinc-500">تصوير</p><p class="num text-xl font-bold ${rec.compliance.length >= 2 ? "text-amber-400" : "text-white"} mt-1">${rec.compliance.length}</p></div>
+            <div class="surface-card rounded-2xl p-3 text-center"><p class="text-[10px] text-zinc-500">دفكت</p><p class="num text-xl font-bold ${rec.defects.length >= 2 ? "text-orange-400" : "text-white"} mt-1">${rec.defects.length}</p></div>
           </div>
           ${[
-            { title: "🚫 سجل الغياب بدون إذن (" + state.data.year + ")", items: rec.absences },
-            { title: "📸 سجل الكومبلاينس (" + state.data.year + ")", items: rec.compliance },
-            { title: "🔧 سجل الدفكتات (" + state.data.year + ")", items: rec.defects }
+            { title: "غياب بدون إذن (" + state.data.year + ")", items: rec.absences },
+            { title: "الكومبلاينس (" + state.data.year + ")", items: rec.compliance },
+            { title: "دفكتات الجودة (" + state.data.year + ")", items: rec.defects }
           ].map(sec => `
-            <div class="glass-card rounded-2xl p-3.5 space-y-2">
-              <h3 class="text-xs font-extrabold text-sky-300">${sec.title}</h3>
-              ${sec.items.length === 0 ? `<p class="text-xs text-emerald-400">✅ سجل نظيف — لا توجد ملاحظات.</p>` : sec.items.map(it => `
-                <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
-                  <div class="flex justify-between text-[11px] text-slate-400"><span>📅 ${escapeHtml(it.date)}</span><span>✍️ ${escapeHtml(it.by)}</span></div>
-                  <p class="text-xs font-bold text-white mt-1">${escapeHtml(it.note)}</p>
+            <div class="surface-card rounded-3xl p-4 space-y-2">
+              <h3 class="text-xs font-bold text-zinc-200">${sec.title}</h3>
+              ${sec.items.length === 0 ? `<p class="text-xs text-zinc-500">سجل نظيف — لا توجد ملاحظات</p>` : sec.items.map(it => `
+                <div class="p-3 rounded-2xl bg-zinc-950/90 border border-white/[0.05]">
+                  <div class="flex justify-between text-[10px] text-zinc-500"><span class="num">${escapeHtml(it.date)}</span><span>${escapeHtml(it.by)}</span></div>
+                  <p class="text-xs font-semibold text-zinc-100 mt-1">${escapeHtml(it.note)}</p>
                 </div>
               `).join("")}
             </div>
@@ -1231,19 +1305,19 @@
         const kpi = state.data.kpi || [];
         const latest = kpi.length ? kpi[kpi.length - 1] : { date: "-", output: 0, lpch: 0, scrapPct: 0, week: "WK:51" };
         container.innerHTML = `
-          <div class="glass-card rounded-2xl p-4 space-y-3">
+          <div class="surface-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <h2 class="text-sm font-extrabold text-white">🎯 آخر تارجت لشيفت A</h2>
-              <span class="text-[11px] text-sky-300 font-bold">${escapeHtml(latest.date)}</span>
+              <h2 class="text-sm font-bold text-white">آخر تارجت لشيفت A</h2>
+              <span class="num text-[11px] text-sky-400 font-semibold">${escapeHtml(latest.date)}</span>
             </div>
             <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><p class="text-[10px] text-slate-400">Output</p><p class="text-sm font-extrabold text-white mt-0.5">${formatNum(latest.output)}</p></div>
-              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><p class="text-[10px] text-slate-400">LPCH</p><p class="text-sm font-extrabold text-sky-400 mt-0.5">${formatNum(latest.lpch)}</p></div>
-              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><p class="text-[10px] text-slate-400">Scrap %</p><p class="text-sm font-extrabold text-amber-300 mt-0.5">${parseLocNum(latest.scrapPct).toFixed(2)}%</p></div>
+              <div class="p-3 rounded-2xl bg-zinc-950 border border-white/[0.06]"><p class="text-[10px] text-zinc-500">Output</p><p class="num text-sm font-bold text-white mt-1">${formatNum(latest.output)}</p></div>
+              <div class="p-3 rounded-2xl bg-zinc-950 border border-white/[0.06]"><p class="text-[10px] text-zinc-500">LPCH</p><p class="num text-sm font-bold text-sky-400 mt-1">${formatNum(latest.lpch)}</p></div>
+              <div class="p-3 rounded-2xl bg-zinc-950 border border-white/[0.06]"><p class="text-[10px] text-zinc-500">Scrap %</p><p class="num text-sm font-bold text-amber-400 mt-1">${parseLocNum(latest.scrapPct).toFixed(2)}%</p></div>
             </div>
           </div>
-          <div class="glass-card rounded-2xl p-4">
-            <h3 class="text-xs font-extrabold text-white mb-2">📈 تطور الـ LPCH خلال ${escapeHtml(latest.week || "الأسبوع")}</h3>
+          <div class="surface-card rounded-3xl p-4">
+            <h3 class="text-xs font-bold text-white mb-3">تطور LPCH خلال ${escapeHtml(latest.week || "الأسبوع")}</h3>
             <div class="relative h-52"><canvas id="lpchChart"></canvas></div>
           </div>
         `;
@@ -1256,7 +1330,8 @@
         if (!main) return;
         destroyCharts();
         if (state.loading) {
-          main.innerHTML = `<div class="glass-card rounded-2xl p-8 text-center space-y-2"><div class="text-2xl animate-spin inline-block">⏳</div><p class="text-sm font-bold text-white">جاري مزامنة البيانات مع شيت جوجل...</p></div>`;
+          main.innerHTML = `<div class="surface-card rounded-3xl p-10 text-center space-y-2"><p class="text-xs font-semibold text-zinc-400">جاري المزامنة مع شيت جوجل...</p></div>`;
+          refreshIcons();
           return;
         }
         const user = getCurrentUser();
@@ -1271,9 +1346,9 @@
           else if (state.activeTab === "worker_record") renderWorkerRecord(main);
           else if (state.activeTab === "worker_kpi") renderWorkerKpi(main);
         }
+        refreshIcons();
       }
 
-      // Global static listeners
       document.getElementById("installAppBtn").addEventListener("click", async () => {
         if (!deferredInstallPrompt) return;
         deferredInstallPrompt.prompt();
@@ -1285,7 +1360,7 @@
       document.getElementById("switchWorkerBtn").addEventListener("click", () => { state.previewRole = "worker"; state.activeTab = "worker_leave"; render(); });
       document.getElementById("refreshBtn").addEventListener("click", () => {
         if (state.liveMode) fetchLiveBootstrap();
-        else { showToast("تم تحديث بيانات المعاينة.", "success"); render(); }
+        else { showToast("تم تحديث المعاينة", "success"); render(); }
       });
 
       const settingsModal = document.getElementById("settingsModal");
@@ -1295,8 +1370,8 @@
         document.getElementById("loginCodeInput").value = state.loginCode;
         document.getElementById("loginPhoneInput").value = state.loginPhone;
         document.getElementById("tgDetectedHint").textContent = detectedTgUserId
-          ? `✈️ تم التعرف على حساب تيليجرام تلقائياً (ID: ${detectedTgUserId})`
-          : "📱 عند فتح التطبيق داخل تيليجرام يتم تسجيل الدخول تلقائياً بدون كتابة الكود.";
+          ? `متصل بحساب تيليجرام (ID: ${detectedTgUserId})`
+          : "عند الفتح داخل تيليجرام يتم الدخول تلقائياً.";
         settingsModal.classList.remove("hidden");
       });
       document.getElementById("closeSettingsBtn").addEventListener("click", () => settingsModal.classList.add("hidden"));
@@ -1311,17 +1386,17 @@
         savePref("shifta_phone", state.loginPhone);
         settingsModal.classList.add("hidden");
         if (state.liveMode) fetchLiveBootstrap();
-        else { showToast("تم التبديل لوضع المعاينة.", "success"); render(); }
+        else { showToast("تم التبديل لوضع المعاينة", "success"); render(); }
       });
       document.getElementById("testPingBtn").addEventListener("click", async () => {
         const url = document.getElementById("apiUrlInput").value.trim();
-        if (!url) { showToast("أدخل رابط Apps Script أولاً.", "error"); return; }
+        if (!url) { showToast("أدخل رابط Apps Script أولاً", "error"); return; }
         try {
           const r = await fetch(url + "?api=ping");
           const j = await r.json();
-          if (j && j.ok) showToast(`✅ الاتصال ناجح: ${j.service} (${j.version})`, "success");
-          else showToast("⚠️ تأكد من عمل Deploy New Version لكود v15.", "warn");
-        } catch (e) { showToast("⚠️ جرّب الاتصال بعد رفع الملف على Netlify.", "warn"); }
+          if (j && j.ok) showToast(`الاتصال ناجح (${j.version})`, "success");
+          else showToast("تأكد من عمل Deploy New Version لكود v15", "warn");
+        } catch (e) { showToast("جرّب الاتصال بعد رفع الملف على Netlify", "warn"); }
       });
 
       const kpiModal = document.getElementById("kpiModal");
@@ -1343,24 +1418,20 @@
           btn.disabled = true;
           try {
             const res = await postLiveAction(payload);
-            if (res && res.ok) {
-              kpiModal.classList.add("hidden");
-              showToast(res.message, "success");
-              await fetchLiveBootstrap();
-            } else { showToast((res && res.message) || "خطأ", "error"); }
+            if (res && res.ok) { kpiModal.classList.add("hidden"); showToast(res.message, "success"); await fetchLiveBootstrap(); }
+            else { showToast((res && res.message) || "خطأ", "error"); }
           } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); }
           finally { btn.disabled = false; }
         } else {
           state.data.kpi.push({
-            date: payload.date,
-            week: payload.week,
+            date: payload.date, week: payload.week,
             output: Math.round(parseLocNum(payload.output)),
             lpch: Math.round(parseLocNum(payload.lpch)),
             scrapKg: parseLocNum(payload.scrapKg),
             scrapPct: parseLocNum(payload.scrapPct)
           });
           kpiModal.classList.add("hidden");
-          showToast(`✅ تم حفظ تارجت ${payload.date} في المعاينة!`, "success");
+          showToast(`تم حفظ تارجت ${payload.date}`, "success");
           render();
         }
       });
