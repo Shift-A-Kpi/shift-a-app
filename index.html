@@ -518,6 +518,13 @@
         savePref("shifta_phone", "");
       }
 
+      function safeAuthMessage(msg) {
+        const raw = String(msg || "").trim();
+        const technical = /utilities|exception|don'?t match|typeerror|referenceerror|syntaxerror|error:|cannot read|is not a function|undefined is not/i.test(raw);
+        if (!raw || technical || raw.length > 220) return "تعذر تسجيل الدخول. تأكد من الكود وكلمة المرور وحاول تاني.";
+        return raw;
+      }
+
       function showLoginError(msg) {
         const errEl = document.getElementById("loginErrorMsg");
         if (!errEl) return;
@@ -685,7 +692,7 @@
           const json = await resp.json();
           const authOk = Boolean(json && json.ok && json.user && json.user.code);
           if (!authOk) {
-            const errText = (json && json.message) ? json.message : "تعذر التحقق من الحساب. تأكد من الكود ورقم الموبايل.";
+            const errText = safeAuthMessage((json && json.message) ? json.message : "");
             state.lastAuthError = errText;
             if (detectedTgUserId) {
               // جلسة تيليجرام من غير ربط: شاشة الدخول بدل معاينة وهمية
