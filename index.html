@@ -88,6 +88,9 @@
           <button id="refreshBtn" type="button" title="تحديث البيانات" class="w-9 h-9 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center border border-white/[0.08] transition">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
+          <button id="changePwBtn" type="button" title="تغيير كلمة المرور" class="hidden w-9 h-9 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-zinc-400 hover:text-amber-300 items-center justify-center border border-white/[0.08] transition">
+            <i data-lucide="key-round" class="w-4 h-4"></i>
+          </button>
           <button id="logoutBtn" type="button" title="تسجيل الخروج" class="hidden w-9 h-9 rounded-xl bg-zinc-900/90 hover:bg-rose-950/60 text-zinc-400 hover:text-rose-300 items-center justify-center border border-white/[0.08] transition">
             <i data-lucide="log-out" class="w-4 h-4"></i>
           </button>
@@ -128,7 +131,7 @@
             <span class="num text-base font-extrabold tracking-tight text-white relative">SA</span>
           </div>
           <h2 class="text-base font-bold text-white">Shift A — SEWS Egypt</h2>
-          <p class="text-xs text-zinc-400">سجّل الدخول بكود العامل ورقم الموبايل المسجل</p>
+          <p class="text-xs text-zinc-400">سجّل الدخول بكود العامل وكلمة المرور</p>
         </div>
 
         <form id="secureLoginForm" class="space-y-3.5">
@@ -136,10 +139,15 @@
             <label for="secureCodeInput" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">كود العامل</label>
             <input id="secureCodeInput" type="text" required autocomplete="username" placeholder="أدخل كود العامل" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500/60" />
           </div>
-          <div>
-            <label for="securePhoneInput" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">رقم الموبايل</label>
-            <input id="securePhoneInput" type="tel" dir="ltr" required autocomplete="tel" placeholder="01xxxxxxxxx" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500/60" />
+          <div id="securePwWrap">
+            <label for="securePwInput" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">كلمة المرور</label>
+            <input id="securePwInput" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500/60" />
           </div>
+          <div id="securePhoneWrap" class="hidden">
+            <label for="securePhoneInput" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">رقم الموبايل المسجل</label>
+            <input id="securePhoneInput" type="tel" dir="ltr" autocomplete="tel" placeholder="01xxxxxxxxx" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500/60" />
+          </div>
+          <button id="togglePhoneLoginBtn" type="button" class="w-full text-[11px] font-semibold text-zinc-500 hover:text-sky-300 transition text-center">معندكش كلمة مرور؟ ادخل بكودك ورقم موبايلك (مؤقت)</button>
           <p id="loginErrorMsg" class="hidden text-[11px] text-rose-400 font-semibold text-center"></p>
           <button id="secureLoginBtn" type="submit" class="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 transition">
             <i data-lucide="lock-open" class="w-4 h-4"></i>
@@ -148,8 +156,59 @@
         </form>
 
         <p class="text-[11px] text-zinc-500 text-center leading-relaxed">
-          لو حسابك مربوط بتليجرام، الدخول بيتم تلقائياً بدون إدخال بيانات. لو أول مرة، اكتب كودك ورقم موبايلك مرة واحدة وبعدها الربط بيتم لوحده.
+          الدخول من تيليجرام بيتم تلقائياً بدون كلمة مرور.
+          <br />
+          <span class="text-zinc-400">معندكش كلمة مرور؟</span> افتح التطبيق من بوت تيليجرام مرة واحدة وحددها من هناك (الإعدادات ← تغيير كلمة المرور)، أو اطلب من التيم ليدر يعمل لك كلمة مؤقتة.
         </p>
+      </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div id="changePwModal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-[#12141a] border border-white/[0.09] p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="changePwTitle" class="text-sm font-bold text-white">تغيير كلمة المرور</h3>
+          <button id="closeChangePwBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label for="changePwNew" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">كلمة المرور الجديدة</label>
+            <input id="changePwNew" type="password" autocomplete="new-password" placeholder="••••••••" class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500/60" />
+          </div>
+          <div>
+            <label for="changePwConfirm" class="block text-[11px] font-semibold text-zinc-400 mb-1.5">تأكيد كلمة المرور</label>
+            <input id="changePwConfirm" type="password" autocomplete="new-password" placeholder="••••••••" class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-500/60" />
+          </div>
+          <p id="changePwError" class="hidden text-[11px] text-rose-400 font-semibold text-center"></p>
+          <button id="changePwSubmitBtn" type="button" class="w-full py-3 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition">حفظ كلمة المرور</button>
+          <p class="text-[10px] text-zinc-500 text-center leading-relaxed">6 حروف أو أرقام على الأقل. بعد الحفظ هتستخدمها في الدخول من أي جهاز.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reset Password Modal (Leadership Only) -->
+    <div id="resetPwModal" class="hidden fixed inset-0 z-[60] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+      <div class="w-full max-w-sm rounded-3xl bg-[#12141a] border border-white/[0.09] p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-white">إعادة تعيين كلمة المرور</h3>
+          <button id="closeResetPwBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div id="resetPwConfirmBox" class="space-y-3">
+          <p class="text-xs text-zinc-300 leading-relaxed">هيتم إنشاء كلمة مرور مؤقتة لـ <span id="resetPwName" class="font-bold text-white"></span>، وهيتطلب تغييرها عند أول دخول.</p>
+          <button id="resetPwConfirmBtn" type="button" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs transition">إنشاء كلمة مرور مؤقتة</button>
+        </div>
+        <div id="resetPwResultBox" class="hidden space-y-3">
+          <div class="rounded-2xl bg-zinc-950 border border-amber-500/30 p-4 text-center">
+            <p class="text-[10px] text-zinc-500 mb-1">كلمة المرور المؤقتة (تظهر مرة واحدة)</p>
+            <p id="resetPwTempValue" class="num text-lg font-extrabold text-amber-300 tracking-wider select-all"></p>
+          </div>
+          <p id="resetPwNote" class="text-[11px] text-zinc-400 leading-relaxed"></p>
+          <button id="copyTempPwBtn" type="button" class="w-full py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-bold text-xs transition">نسخ كلمة المرور</button>
+        </div>
       </div>
     </div>
 
@@ -441,17 +500,21 @@
       }
 
       // ---- إدارة الجلسة (كود + موبايل) ----
-      function saveSessionCreds(code, phone) {
+      function saveSessionCreds(code, password, phone) {
         state.loginCode = String(code || "").trim();
-        state.loginPhone = String(phone || "").trim();
+        state.loginPassword = String(password || "");
+        state.loginPhone = String(phone || "");
         savePref("shifta_code", state.loginCode);
+        savePref("shifta_pw", state.loginPassword);
         savePref("shifta_phone", state.loginPhone);
       }
 
       function clearSessionCreds() {
         state.loginCode = "";
+        state.loginPassword = "";
         state.loginPhone = "";
         savePref("shifta_code", "");
+        savePref("shifta_pw", "");
         savePref("shifta_phone", "");
       }
 
@@ -471,8 +534,10 @@
           return;
         }
         const codeEl = document.getElementById("secureCodeInput");
+        const pwEl = document.getElementById("securePwInput");
         const phoneEl = document.getElementById("securePhoneInput");
         if (codeEl && !codeEl.value) codeEl.value = state.loginCode || "";
+        if (pwEl && !pwEl.value) pwEl.value = state.loginPassword || "";
         if (phoneEl && !phoneEl.value) phoneEl.value = state.loginPhone || "";
         loginScr.classList.remove("hidden");
       }
@@ -504,14 +569,16 @@
         !window.location.hostname.includes("localhost")
       );
       const savedCode = loadPref("shifta_code", "");
+      const savedPw = loadPref("shifta_pw", "");
       const savedPhone = loadPref("shifta_phone", "");
-      const hasSavedCreds = Boolean(savedCode && savedPhone);
+      const hasSavedCreds = Boolean(savedCode && (savedPw || savedPhone));
 
       const state = {
         liveMode: Boolean(detectedTgUserId) || hasSavedCreds || isHostedLiveOrigin,
         isAuthenticated: Boolean(detectedTgUserId) || hasSavedCreds || !isHostedLiveOrigin,
         apiUrl: DEFAULT_API_URL,
         loginCode: savedCode,
+        loginPassword: savedPw,
         loginPhone: savedPhone,
         lastAuthError: "",
         previewRole: "leader",
@@ -596,14 +663,25 @@
         state.loading = true;
         render();
         try {
-          const qs = new URLSearchParams({ api: "bootstrap" });
           const initData = getTelegramInitData();
+          const qs = new URLSearchParams({ api: "bootstrap" });
           if (initData) qs.set("init_data", initData);
-          if (detectedTgUserId) qs.set("tg_id", detectedTgUserId);
-          else { qs.set("code", state.loginCode); qs.set("phone", state.loginPhone); }
-          if (state.loginPhone) qs.set("phone", state.loginPhone);
           if (state.loginCode) qs.set("code", state.loginCode);
-          const resp = await fetch(state.apiUrl + "?" + qs.toString(), { method: "GET" });
+          let resp;
+          if (state.loginPassword || state.loginPhone) {
+            // كلمة المرور / الموبايل بيتبعتوا في البودي مش في الرابط
+            const bootPayload = { api: "bootstrap", code: state.loginCode };
+            if (state.loginPassword) bootPayload.password = state.loginPassword;
+            if (state.loginPhone) bootPayload.phone = state.loginPhone;
+            if (initData) bootPayload.init_data = initData;
+            resp = await fetch(state.apiUrl, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(bootPayload)
+            });
+          } else {
+            resp = await fetch(state.apiUrl + "?" + qs.toString(), { method: "GET" });
+          }
           const json = await resp.json();
           const authOk = Boolean(json && json.ok && json.user && json.user.code);
           if (!authOk) {
@@ -629,6 +707,10 @@
             state.isAuthenticated = true;
             state.liveMode = true;
             state.user = json.user;
+            if (json.user && json.user.mustChangePassword) {
+              state.pendingPwChange = true;
+              setTimeout(() => { if (state.pendingPwChange) openChangePwModal(true); }, 500);
+            }
             syncAuthUi();
             const normKpi = (json.kpi || []).map(r => ({
               date: r.date,
@@ -660,8 +742,10 @@
               state.sessionNoticeShown = true;
               if (state.user && state.user.isTest) {
                 showToast("داخل بحساب تجريبي (مشرف) — مش حساب حقيقي.", "warn");
+              } else if (state.user && state.user.gracePath) {
+                showToast("دخلت بكودك وموبايلك — من غير صلاحيات. حدد كلمة مرور من تيليجرام عشان تفتح صلاحياتك.", "warn");
               } else if (state.user && state.user.proven === false && (state.user.isLeader || state.user.isManager)) {
-                showToast("الصلاحيات الإدارية بتتفتح بس من داخل تيليجرام. دخلت كعامل.", "warn");
+                showToast("الصلاحيات الإدارية محتاجة كلمة مرور أو جلسة تيليجرام موثقة. دخلت كعامل.", "warn");
               }
             }
             return true;
@@ -679,7 +763,7 @@
       }
 
       async function postLiveAction(payload) {
-        const bodyObj = Object.assign({}, payload, { tg_id: detectedTgUserId, code: state.loginCode, phone: state.loginPhone, init_data: getTelegramInitData() });
+        const bodyObj = Object.assign({}, payload, { code: state.loginCode, password: state.loginPassword, phone: state.loginPhone, init_data: getTelegramInitData() });
         const resp = await fetch(state.apiUrl, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -809,7 +893,7 @@
           try {
             const qs = new URLSearchParams({ api: "worker_profile", target_code: targetCode });
             if (detectedTgUserId) qs.set("tg_id", detectedTgUserId);
-            else { qs.set("code", state.loginCode); qs.set("phone", state.loginPhone); }
+            else { qs.set("code", state.loginCode); qs.set("password", state.loginPassword); }
             const r = await fetch(state.apiUrl + "?" + qs.toString());
             const j = await r.json();
             if (j && j.ok) profileData = j;
@@ -922,6 +1006,11 @@
         if (outBtn) {
           if (state.liveMode && state.isAuthenticated && !detectedTgUserId) { outBtn.classList.remove("hidden"); outBtn.classList.add("flex"); }
           else { outBtn.classList.add("hidden"); outBtn.classList.remove("flex"); }
+          const chPwBtn = document.getElementById("changePwBtn");
+          if (chPwBtn) {
+            if (state.liveMode && state.isAuthenticated) { chPwBtn.classList.remove("hidden"); chPwBtn.classList.add("flex"); }
+            else { chPwBtn.classList.add("hidden"); chPwBtn.classList.remove("flex"); }
+          }
         }
 
         sub.textContent = `${shortName(user.name)} • ${user.position} (${user.code})`;
@@ -1030,10 +1119,24 @@
         state.shiftData = null;
         if (!state.liveMode || !state.apiUrl) return null;
         try {
-          const qs = new URLSearchParams({ api: "shift_counts_get" });
-          if (detectedTgUserId) qs.set("tg_id", detectedTgUserId);
-          else { qs.set("code", state.loginCode); qs.set("phone", state.loginPhone); }
-          const resp = await fetch(state.apiUrl + "?" + qs.toString(), { method: "GET" });
+          const initDataForCounts = getTelegramInitData();
+          let resp;
+          if (state.loginPassword || state.loginPhone) {
+            const countsPayload = { api: "shift_counts_get", code: state.loginCode };
+            if (state.loginPassword) countsPayload.password = state.loginPassword;
+            if (state.loginPhone) countsPayload.phone = state.loginPhone;
+            if (initDataForCounts) countsPayload.init_data = initDataForCounts;
+            resp = await fetch(state.apiUrl, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(countsPayload)
+            });
+          } else {
+            const qs = new URLSearchParams({ api: "shift_counts_get" });
+            if (initDataForCounts) qs.set("init_data", initDataForCounts);
+            if (state.loginCode) qs.set("code", state.loginCode);
+            resp = await fetch(state.apiUrl + "?" + qs.toString(), { method: "GET" });
+          }
           const json = await resp.json();
           if (json && json.ok) { state.shiftData = json; return json; }
           return null;
@@ -1859,8 +1962,10 @@
         );
         const linkedCount = state.data.employees.filter(e => e.hasTelegram).length;
 
+        const canResetPw = getCurrentUser().isLeader;
         const renderRows = (items) => items.map(e => `
-          <button type="button" data-wpcode="${escapeHtml(e.code)}" class="open-wp-btn w-full surface-card rounded-2xl p-3.5 text-right hover:border-white/[0.16] transition flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-1.5">
+          <button type="button" data-wpcode="${escapeHtml(e.code)}" class="open-wp-btn flex-1 min-w-0 surface-card rounded-2xl p-3.5 text-right hover:border-white/[0.16] transition flex items-center justify-between gap-2.5">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="w-1.5 h-1.5 rounded-full shrink-0 ${e.hasTelegram ? "bg-emerald-400" : "bg-zinc-600"}"></span>
@@ -1874,6 +1979,8 @@
               <span class="px-2 py-0.5 rounded-lg ${(e.defCount || 0) >= 2 ? "bg-orange-500/15 text-orange-400 border border-orange-500/25" : "bg-zinc-900 text-zinc-500"}">د ${e.defCount || 0}</span>
             </div>
           </button>
+          ${canResetPw ? `<button type="button" data-resetcode="${escapeHtml(e.code)}" data-resetname="${escapeHtml(e.name)}" class="reset-pw-btn shrink-0 w-9 h-9 rounded-xl bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-amber-300 flex items-center justify-center" title="إعادة تعيين كلمة المرور"><i data-lucide="key-round" class="w-4 h-4"></i></button>` : ""}
+          </div>
         `).join("");
 
         container.innerHTML = `
@@ -1898,6 +2005,12 @@
         const bindWp = () => {
           container.querySelectorAll(".open-wp-btn").forEach(btn => {
             btn.addEventListener("click", () => openWorkerProfile(btn.getAttribute("data-wpcode")));
+          });
+          container.querySelectorAll(".reset-pw-btn").forEach(btn => {
+            btn.addEventListener("click", (ev) => {
+              ev.stopPropagation();
+              openResetPwModal(btn.getAttribute("data-resetcode"), btn.getAttribute("data-resetname"));
+            });
           });
         };
         bindWp();
@@ -2212,21 +2325,110 @@
         else { showToast("تم تحديث المعاينة", "success"); render(); }
       });
 
+      // ---- كلمة المرور: تغيير / إعادة تعيين ----
+      function openChangePwModal(force) {
+        const modal = document.getElementById("changePwModal");
+        if (!modal) return;
+        state.forcePwChange = force === true;
+        const errEl = document.getElementById("changePwError");
+        if (errEl) { errEl.textContent = ""; errEl.classList.add("hidden"); }
+        ["changePwNew", "changePwConfirm"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+        const closeBtn = document.getElementById("closeChangePwBtn");
+        if (closeBtn) {
+          if (state.forcePwChange) { closeBtn.classList.add("hidden"); }
+          else { closeBtn.classList.remove("hidden"); }
+        }
+        const titleEl = document.getElementById("changePwTitle");
+        if (titleEl) titleEl.textContent = state.forcePwChange ? "غيّر كلمة المرور المؤقتة" : "تغيير كلمة المرور";
+        modal.classList.remove("hidden");
+      }
+
+      function closeChangePwModal() {
+        if (state.forcePwChange) return;
+        const modal = document.getElementById("changePwModal");
+        if (modal) modal.classList.add("hidden");
+      }
+
+      async function submitPasswordChange() {
+        const errEl = document.getElementById("changePwError");
+        const newPw = document.getElementById("changePwNew").value;
+        const confirmPw = document.getElementById("changePwConfirm").value;
+        const showErr = (msg) => { if (errEl) { errEl.textContent = msg; errEl.classList.remove("hidden"); } };
+        if (!newPw || newPw.length < 6) return showErr("كلمة المرور لازم 6 حروف أو أرقام على الأقل.");
+        if (newPw !== confirmPw) return showErr("كلمتين المرور مش متطابقتين.");
+        const btn = document.getElementById("changePwSubmitBtn");
+        if (btn) btn.disabled = true;
+        const res = await postLiveAction({ webapp_action: "set_password", oldPassword: state.loginPassword, newPassword: newPw });
+        if (btn) btn.disabled = false;
+        if (!res || !res.ok) return showErr((res && res.message) || "تعذر تحديث كلمة المرور.");
+        saveSessionCreds(state.loginCode, newPw);
+        state.forcePwChange = false;
+        const modal = document.getElementById("changePwModal");
+        if (modal) modal.classList.add("hidden");
+        showToast(res.message || "تم تحديث كلمة المرور.", "success");
+        await fetchLiveBootstrap();
+      }
+
+      function openResetPwModal(code, name) {
+        state.resetPwTarget = { code: String(code || ""), name: String(name || "") };
+        const modal = document.getElementById("resetPwModal");
+        if (!modal) return;
+        const nameEl = document.getElementById("resetPwName");
+        if (nameEl) nameEl.textContent = state.resetPwTarget.name + " (" + state.resetPwTarget.code + ")";
+        const confirmBox = document.getElementById("resetPwConfirmBox");
+        const resultBox = document.getElementById("resetPwResultBox");
+        if (confirmBox) confirmBox.classList.remove("hidden");
+        if (resultBox) resultBox.classList.add("hidden");
+        modal.classList.remove("hidden");
+      }
+
+      async function confirmResetPw() {
+        const t = state.resetPwTarget || {};
+        const btn = document.getElementById("resetPwConfirmBtn");
+        if (btn) btn.disabled = true;
+        const res = await postLiveAction({ webapp_action: "reset_password", targetCode: t.code });
+        if (btn) btn.disabled = false;
+        if (!res || !res.ok) { showToast((res && res.message) || "تعذر إعادة التعيين.", "error"); return; }
+        state.resetPwTemp = res.tempPassword || "";
+        const confirmBox = document.getElementById("resetPwConfirmBox");
+        const resultBox = document.getElementById("resetPwResultBox");
+        if (confirmBox) confirmBox.classList.add("hidden");
+        if (resultBox) resultBox.classList.remove("hidden");
+        const valEl = document.getElementById("resetPwTempValue");
+        if (valEl) valEl.textContent = state.resetPwTemp;
+        const noteEl = document.getElementById("resetPwNote");
+        if (noteEl) noteEl.textContent = "دي كلمة مرور مؤقتة لـ " + (res.targetName || t.name) + ". هتظهر مرة واحدة بس، والموظف لازم يغيرها أول ما يدخل.";
+      }
+
+      async function copyTempPassword() {
+        try {
+          await navigator.clipboard.writeText(state.resetPwTemp || "");
+          showToast("تم نسخ كلمة المرور المؤقتة.", "success");
+        } catch (e) { showToast("انسخها يدوياً من الشاشة.", "warn"); }
+      }
+
       // ---- Secure Login & Logout ----
       document.getElementById("secureLoginForm").addEventListener("submit", async (ev) => {
         ev.preventDefault();
         const codeVal = document.getElementById("secureCodeInput").value.trim();
+        const pwVal = document.getElementById("securePwInput").value;
         const phoneVal = document.getElementById("securePhoneInput").value.trim();
         const errEl = document.getElementById("loginErrorMsg");
-        if (!codeVal || !phoneVal.replace(/[^0-9]/g, "")) {
-          errEl.textContent = "أدخل كود العامل ورقم الموبايل.";
+        if (state.phoneLoginMode) {
+          if (!codeVal || phoneVal.replace(/[^0-9]/g, "").length < 10) {
+            errEl.textContent = "أدخل كود العامل ورقم الموبايل المسجل.";
+            errEl.classList.remove("hidden");
+            return;
+          }
+        } else if (!codeVal || !pwVal) {
+          errEl.textContent = "أدخل كود العامل وكلمة المرور.";
           errEl.classList.remove("hidden");
           return;
         }
         errEl.classList.add("hidden");
         const btn = document.getElementById("secureLoginBtn");
         btn.disabled = true;
-        saveSessionCreds(codeVal, phoneVal);
+        saveSessionCreds(codeVal, state.phoneLoginMode ? "" : pwVal, state.phoneLoginMode ? phoneVal : "");
         state.liveMode = true;
         const signedIn = await fetchLiveBootstrap();
         btn.disabled = false;
@@ -2238,10 +2440,35 @@
         }
       });
 
+      const togglePhoneBtnEl = document.getElementById("togglePhoneLoginBtn");
+      if (togglePhoneBtnEl) togglePhoneBtnEl.addEventListener("click", () => {
+        state.phoneLoginMode = !state.phoneLoginMode;
+        const pwWrap = document.getElementById("securePwWrap");
+        const phWrap = document.getElementById("securePhoneWrap");
+        if (pwWrap) pwWrap.classList.toggle("hidden", state.phoneLoginMode);
+        if (phWrap) phWrap.classList.toggle("hidden", !state.phoneLoginMode);
+        togglePhoneBtnEl.textContent = state.phoneLoginMode
+          ? "رجوع للدخول بكلمة المرور"
+          : "معندكش كلمة مرور؟ ادخل بكودك ورقم موبايلك (مؤقت)";
+      });
+      const changePwBtnEl = document.getElementById("changePwBtn");
+      if (changePwBtnEl) changePwBtnEl.addEventListener("click", () => openChangePwModal(false));
+      const closeChangePwBtnEl = document.getElementById("closeChangePwBtn");
+      if (closeChangePwBtnEl) closeChangePwBtnEl.addEventListener("click", closeChangePwModal);
+      const changePwSubmitEl = document.getElementById("changePwSubmitBtn");
+      if (changePwSubmitEl) changePwSubmitEl.addEventListener("click", submitPasswordChange);
+      const closeResetPwEl = document.getElementById("closeResetPwBtn");
+      if (closeResetPwEl) closeResetPwEl.addEventListener("click", () => document.getElementById("resetPwModal").classList.add("hidden"));
+      const resetPwConfirmEl = document.getElementById("resetPwConfirmBtn");
+      if (resetPwConfirmEl) resetPwConfirmEl.addEventListener("click", confirmResetPw);
+      const copyTempEl = document.getElementById("copyTempPwBtn");
+      if (copyTempEl) copyTempEl.addEventListener("click", copyTempPassword);
+
       document.getElementById("logoutBtn").addEventListener("click", () => {
         clearSessionCreds();
         state.isAuthenticated = false;
         document.getElementById("secureCodeInput").value = "";
+        document.getElementById("securePwInput").value = "";
         document.getElementById("securePhoneInput").value = "";
         document.getElementById("loginErrorMsg").classList.add("hidden");
         showToast("تم تسجيل الخروج بأمان", "success");
