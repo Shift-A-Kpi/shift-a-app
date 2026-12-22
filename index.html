@@ -619,7 +619,6 @@
           }
         ],
         shiftData: null,
-        shiftFilter: "all",
         data: JSON.parse(JSON.stringify(DEMO_DATA)),
         user: { code: "2620", name: "Mohamed Ahmed Hassan Elsayed", role: "Admin", position: "T.L", isLeader: true, isManager: true }
       };
@@ -1323,14 +1322,11 @@
       function buildShiftIncentiveTableHtml() {
         const sd = getShiftData();
         const workers = (sd && sd.workers) ? sd.workers : [];
-        const totalDays = workers.reduce((sum, w) => sum + (Number(w.s2) || 0) + (Number(w.s3) || 0), 0);
-        if (!sd || !sd.month || workers.length === 0 || totalDays === 0) return buildShiftEmptyStateHtml();
+        if (!sd || !sd.month || workers.length === 0) return buildShiftEmptyStateHtml();
         const monthLabel = sd.monthLabel || sd.month;
-        const filter = state.shiftFilter || "all";
-        const rows = (filter === "all" ? workers : workers.filter(w => String(w.shift || "") === filter))
+        const rows = workers
           .slice()
           .sort((a, b) => (Number(b.s3) || 0) - (Number(a.s3) || 0) || (Number(b.s2) || 0) - (Number(a.s2) || 0) || String(a.name).localeCompare(String(b.name)));
-        const filters = [{ id: "all", label: "الكل" }, { id: "1st", label: "1st" }, { id: "2nd", label: "2nd" }, { id: "3rd", label: "3rd" }];
         return `
           <div class="surface-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
@@ -1343,42 +1339,26 @@
               </div>
               <span class="num text-[10px] text-zinc-500 shrink-0">${rows.length} عامل</span>
             </div>
-            <div class="grid grid-cols-4 gap-1.5">
-              ${filters.map(f => `
-                <button type="button" data-shiftfilter="${f.id}" class="shift-filter-btn py-1.5 rounded-xl border text-[11px] font-bold transition ${filter === f.id ? "bg-zinc-100 border-zinc-100 text-zinc-950" : "bg-zinc-950 border-white/[0.08] text-zinc-400 hover:text-zinc-200"}">${f.label}</button>
-              `).join("")}
-            </div>
-            ${rows.length === 0 ? `<p class="text-xs text-zinc-500 py-2">لا توجد بيانات لسه — حدد وردية الأسبوع عشان أيام العمال تتحسب.</p>` : `
-              <div class="space-y-1.5 max-h-80 overflow-y-auto">
-                <div class="flex items-center justify-between px-3 text-[10px] text-zinc-500 font-semibold">
-                  <span>العامل</span>
-                  <span class="flex items-center gap-2 shrink-0"><span class="w-9 text-center">3rd</span><span class="w-9 text-center">2nd</span></span>
-                </div>
-                ${rows.map(w => `
-                  <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-950/90 border border-white/[0.05]">
-                    <div class="min-w-0">
-                      <p class="text-[11px] font-bold text-zinc-100 truncate">${escapeHtml(shortName(w.name))}</p>
-                      <p class="text-[10px] text-zinc-500 mt-0.5"><span class="num">${escapeHtml(w.code)}</span> • ${escapeHtml(w.pos)}${w.shift ? ` • <span class="num font-semibold ${w.shift === "3rd" ? "text-emerald-400" : (w.shift === "2nd" ? "text-sky-400" : "text-zinc-400")}">${escapeHtml(w.shift)}</span>` : ""}</p>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0 num text-[11px]">
-                      <span class="w-9 text-center font-bold ${Number(w.s3) > 0 ? "text-emerald-400" : "text-zinc-600"}">${Number(w.s3) || 0}</span>
-                      <span class="w-9 text-center font-bold ${Number(w.s2) > 0 ? "text-sky-400" : "text-zinc-600"}">${Number(w.s2) || 0}</span>
-                    </div>
-                  </div>
-                `).join("")}
+            <div class="shift-incentives-scroll space-y-1.5 max-h-[calc(20rem+2.65625rem)] overflow-y-auto">
+              <div class="sticky top-0 z-10 bg-[var(--bg-surface)] flex items-center justify-between border-x border-transparent px-3 text-[10px] text-zinc-500 font-semibold">
+                <span>العامل</span>
+                <span class="flex items-center gap-2 shrink-0"><span class="w-9 text-center">3rd</span><span class="w-9 text-center">2nd</span></span>
               </div>
-            `}
+              ${rows.map(w => `
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-950/90 border border-white/[0.05]">
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-bold text-zinc-100 truncate">${escapeHtml(shortName(w.name))}</p>
+                    <p class="text-[10px] text-zinc-500 mt-0.5"><span class="num">${escapeHtml(w.code)}</span> • ${escapeHtml(w.pos)}${w.shift ? ` • <span class="num font-semibold ${w.shift === "3rd" ? "text-emerald-400" : (w.shift === "2nd" ? "text-sky-400" : "text-zinc-400")}">${escapeHtml(w.shift)}</span>` : ""}</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0 num text-[11px]">
+                    <span class="w-9 text-center font-bold ${Number(w.s3) > 0 ? "text-emerald-400" : "text-zinc-600"}">${Number(w.s3) || 0}</span>
+                    <span class="w-9 text-center font-bold ${Number(w.s2) > 0 ? "text-sky-400" : "text-zinc-600"}">${Number(w.s2) || 0}</span>
+                  </div>
+                </div>
+                `).join("")}
+            </div>
           </div>
         `;
-      }
-
-      function bindShiftIncentiveTable(container) {
-        container.querySelectorAll(".shift-filter-btn").forEach(btn => {
-          btn.addEventListener("click", () => {
-            state.shiftFilter = btn.getAttribute("data-shiftfilter");
-            render();
-          });
-        });
       }
 
       function renderLeaderHome(container) {
@@ -1499,7 +1479,6 @@
 
         bindKpiFilterEvents(container);
         bindShiftWeekControl(container);
-        bindShiftIncentiveTable(container);
         document.getElementById("goPendingCard").addEventListener("click", () => {
           state.activeTab = "leaves";
           state.leavesSubTab = "requests";
