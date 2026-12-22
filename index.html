@@ -2573,28 +2573,50 @@
 
       // ---- AI Assistant Chat Modal ----
       const aiChatModal = document.getElementById("aiChatModal");
+      function cleanAiDisplayText(value) {
+        const raw = String(value || "");
+        const protocol = raw.replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, "")
+          .replace(/&(?:#0*91|#x0*5b|lbrack|lsqb);/gi, "[")
+          .replace(/&(?:#0*93|#x0*5d|rbrack|rsqb);/gi, "]");
+        const marker = /A\s*C\s*T\s*I\s*O\s*N\s*[_-]?\s*J\s*S\s*O\s*N/i;
+        if (!marker.test(protocol)) return /\{\s*["']action["']\s*:/i.test(protocol) ? "" : raw;
+        const cleaned = protocol.replace(/\[\s*ACTION\s*_\s*JSON\s*\][\s\S]*?\[\s*\/\s*ACTION\s*_\s*JSON\s*\]/gi, "").trim();
+        return marker.test(cleaned) || /\{\s*["']action["']\s*:/i.test(cleaned) ? "" : cleaned;
+      }
+
+      function aiBubbleText(message) {
+        if (message.pendingAction && message.pendingAction.id) return "راجع تفاصيل الإجراء واضغط تأكيد التنفيذ لو موافق.";
+        const raw = String(message.text || "");
+        const text = cleanAiDisplayText(raw);
+        if (message.role === "assistant" && ((raw && !text) || (message.pendingAction && !message.pendingAction.id) || /تم\s+(?:تجهيز|إعداد|تحضير)\s+(?:ال)?[إا]جراء|اضغط\s+(?:(?:على|زر)\s+)*(?:التأكيد|تأكيد)/i.test(text))) {
+          return "مفيش إجراء جاهز للتأكيد، ومفيش حاجة اتنفذت. ابعت طلب واحد تاني لو لسه محتاجه.";
+        }
+        return text || "تم إخفاء صيغة الإجراء.";
+      }
+
       function renderAiMessages() {
         const list = document.getElementById("aiMessagesList");
         if (!list) return;
         list.innerHTML = state.aiMessages.map((m, idx) => {
           const isUser = m.role === "user";
-          const formatted = escapeHtml(m.text).replace(/\n/g, "<br>");
-          const pendingHtml = (m.pendingAction && !m.actionResolved) ? `
+          if (m.actionResolved && !m.text) return "";
+          const formatted = escapeHtml(aiBubbleText(m)).replace(/\n/g, "<br>");
+          const pendingHtml = (m.pendingAction && m.pendingAction.id && !m.actionResolved) ? `
             <div class="mt-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
               <div class="flex items-center gap-1.5 text-amber-300 text-[11px] font-bold">
                 <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-                <span>تأكيد قبل التنفيذ: ${escapeHtml(m.pendingAction.title || "تعديل في الشيت")}</span>
+                <span>تأكيد قبل التنفيذ: ${escapeHtml(cleanAiDisplayText(m.pendingAction.title) || "تعديل في الشيت")}</span>
               </div>
-              ${m.pendingAction.details ? `<p class="text-[11px] text-zinc-300">${escapeHtml(m.pendingAction.details)}</p>` : ""}
+              ${m.pendingAction.details ? `<p class="text-[11px] text-zinc-300">${escapeHtml(cleanAiDisplayText(m.pendingAction.details))}</p>` : ""}
               <div class="flex gap-2 pt-0.5">
-                <button type="button" data-ai-confirm="${idx}" class="ai-confirm-btn flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-[11px] transition">تأكيد التنفيذ</button>
-                <button type="button" data-ai-cancel="${idx}" class="ai-cancel-btn px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-semibold text-[11px] border border-white/[0.08] transition">إلغاء</button>
+                <button type="button" data-ai-confirm="${idx}" ${state.aiBusy ? "disabled" : ""} class="ai-confirm-btn flex-1 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-[11px] transition">تأكيد التنفيذ</button>
+                <button type="button" data-ai-cancel="${idx}" ${state.aiBusy ? "disabled" : ""} class="ai-cancel-btn px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-semibold text-[11px] border border-white/[0.08] transition">إلغاء</button>
               </div>
             </div>
           ` : "";
           return `
             <div class="flex ${isUser ? "justify-start" : "justify-end"}">
-              <div class="max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${isUser ? "bg-sky-500/20 border border-sky-500/30 text-white" : "bg-[#181b23] border border-white/[0.08] text-zinc-200"}">
+              <div class="max-w-[88%] min-w-0 break-words rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${isUser ? "bg-sky-500/20 border border-sky-500/30 text-white" : "bg-[#181b23] border border-white/[0.08] text-zinc-200"}">
                 <div>${formatted}</div>
                 ${pendingHtml}
               </div>
@@ -2611,38 +2633,32 @@
         list.scrollTop = list.scrollHeight;
         refreshIcons();
 
-        list.querySelectorAll(".ai-confirm-btn").forEach(btn => {
+        list.querySelectorAll(".ai-confirm-btn, .ai-cancel-btn").forEach(btn => {
           btn.addEventListener("click", async () => {
-            const mIdx = Number(btn.getAttribute("data-ai-confirm"));
-            btn.disabled = true;
-            if (state.liveMode) {
-              try {
-                const res = await postLiveAction({ webapp_action: "confirm_ai_action" });
-                state.aiMessages[mIdx].actionResolved = true;
-                state.aiMessages.push({ role: "assistant", text: (res && res.message) ? res.message : "تم التنفيذ بنجاح.", pendingAction: null });
-                renderAiMessages();
-                if (res && res.ok) await fetchLiveBootstrap();
-              } catch (e) {
-                showToast("تعذر تنفيذ الإجراء", "error");
-                btn.disabled = false;
+            const confirm = btn.hasAttribute("data-ai-confirm");
+            const m = state.aiMessages[Number(btn.getAttribute(confirm ? "data-ai-confirm" : "data-ai-cancel"))];
+            if (state.aiBusy || !m || m.actionResolved || !m.pendingAction || !m.pendingAction.id || !state.liveMode) return;
+            state.aiBusy = true;
+            renderAiMessages();
+            try {
+              const res = await postLiveAction({ webapp_action: confirm ? "confirm_ai_action" : "cancel_ai_action", action_id: m.pendingAction.id });
+              m.actionResolved = true;
+              m.text = "";
+              const fallback = confirm ? "تعذر تأكيد النتيجة. راجع حالة السجل قبل ما تعيد الطلب." : "لم يتأكد الإلغاء.";
+              state.aiMessages.push({ role: "assistant", text: (res && res.message) || fallback, pendingAction: null });
+              if (confirm && res && res.ok) await fetchLiveBootstrap();
+            } catch (e) {
+              if (confirm) {
+                m.actionResolved = true;
+                m.text = "";
+                state.aiMessages.push({ role: "assistant", text: "ما وصلش رد التنفيذ. راجع حالة السجل قبل ما تعيد الطلب.", pendingAction: null });
+              } else {
+                showToast("تعذر الوصول للخادم. الإلغاء غير مؤكد.", "error");
               }
-            } else {
-              state.aiMessages[mIdx].actionResolved = true;
-              state.aiMessages.push({ role: "assistant", text: "تم التنفيذ في وضع المعاينة بنجاح.", pendingAction: null });
+            } finally {
+              state.aiBusy = false;
               renderAiMessages();
             }
-          });
-        });
-
-        list.querySelectorAll(".ai-cancel-btn").forEach(btn => {
-          btn.addEventListener("click", async () => {
-            const mIdx = Number(btn.getAttribute("data-ai-cancel"));
-            state.aiMessages[mIdx].actionResolved = true;
-            if (state.liveMode) {
-              try { await postLiveAction({ webapp_action: "cancel_ai_action" }); } catch (e) {}
-            }
-            state.aiMessages.push({ role: "assistant", text: "تم إلغاء الإجراء المعلق.", pendingAction: null });
-            renderAiMessages();
           });
         });
       }
@@ -2650,6 +2666,9 @@
       async function sendAiPrompt(promptText) {
         const q = String(promptText || "").trim();
         if (!q || state.aiBusy) return;
+        state.aiMessages.forEach(m => {
+          if (m.pendingAction && !m.actionResolved) { m.actionResolved = true; m.text = ""; }
+        });
         state.aiMessages.push({ role: "user", text: q, pendingAction: null });
         state.aiBusy = true;
         renderAiMessages();
@@ -2694,6 +2713,7 @@
       });
       document.getElementById("closeAiChatBtn").addEventListener("click", () => aiChatModal.classList.add("hidden"));
       document.getElementById("clearAiChatBtn").addEventListener("click", () => {
+        if (state.aiBusy) return;
         state.aiMessages = [{ role: "assistant", text: "تم بدء محادثة جديدة. كيف أساعدك يا ريس؟", pendingAction: null }];
         renderAiMessages();
       });
