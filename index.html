@@ -50,6 +50,7 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .lucide { stroke-width: 1.9; }
+    .worker-directory-name { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
   </style>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#09090b" />
@@ -594,6 +595,10 @@
         selectedCalDate: "2026-12-21",
         leaveFilter: "معلق",
         alertFilter: "all",
+        notificationFeed: [],
+        notificationSeen: new Set(),
+        notificationEpoch: 0,
+        notificationPollingReady: false,
         quickLogType: "absence",
         mgrLeaveType: "اعتيادي",
         workerLeaveType: "اعتيادي",
@@ -622,6 +627,7 @@
       let lpchChartInst = null;
       let scrapChartInst = null;
       let toastTimer = null;
+      let notificationPollBusy = false;
 
       function toastServerMessage(msg, tone) {
         // رسائل السيرفر بتيجي بنفس تنسيق البوت (*عريض*) — التطبيق بيعرضها نص عادي
@@ -667,6 +673,9 @@
 
       async function fetchLiveBootstrap() {
         if (!state.apiUrl) { showToast("أدخل رابط Apps Script في الإعدادات أولاً.", "error"); return false; }
+        state.notificationEpoch++;
+        state.notificationFeed = [];
+        state.notificationPollingReady = false;
         state.loading = true;
         render();
         try {
@@ -714,6 +723,8 @@
             state.isAuthenticated = true;
             state.liveMode = true;
             state.user = json.user;
+            loadAppNotifications(json.notifications);
+            state.notificationPollingReady = Array.isArray(json.notifications) && !state.user.isTest;
             if (json.user && json.user.mustChangePassword) {
               state.pendingPwChange = true;
               setTimeout(() => { if (state.pendingPwChange) openChangePwModal(true); }, 500);
@@ -777,6 +788,46 @@
           body: JSON.stringify(bodyObj)
         });
         return await resp.json();
+      }
+
+      function notificationSeenKey() {
+        return "shifta_notification_seen:" + state.apiUrl + ":" + String(state.user.code || "").toLowerCase();
+      }
+
+      function loadAppNotifications(items) {
+        let savedIds = [];
+        try { savedIds = JSON.parse(loadPref(notificationSeenKey(), "[]")); } catch (e) {}
+        state.notificationSeen = new Set(Array.isArray(savedIds) ? savedIds : []);
+        state.notificationFeed = Array.isArray(items) && !state.user.isTest ? items : [];
+      }
+
+      function unreadAppNotificationCount() {
+        if (!state.liveMode || !state.isAuthenticated) return 0;
+        return state.notificationFeed.filter(item => !state.notificationSeen.has(item.id)).length;
+      }
+
+      async function refreshAppNotifications() {
+        if (document.hidden || notificationPollBusy || !state.notificationPollingReady || state.loading || !state.liveMode || !state.isAuthenticated || state.user.isTest) return;
+        const epoch = state.notificationEpoch;
+        const code = state.user.code;
+        notificationPollBusy = true;
+        try {
+          const res = await postLiveAction({ api: "app_notifications" });
+          if (epoch !== state.notificationEpoch || !state.isAuthenticated || !state.liveMode || !res) return;
+          if (res.error === "unauthorized") { state.notificationPollingReady = false; return; }
+          if (!res.ok || res.notificationCode !== code || !Array.isArray(res.notifications)) return;
+          const previous = new Set(state.notificationFeed.map(item => item.id));
+          const hasNew = res.notifications.some(item => !previous.has(item.id) && !state.notificationSeen.has(item.id));
+          if (JSON.stringify(state.notificationFeed) === JSON.stringify(res.notifications)) return;
+          state.notificationFeed = res.notifications;
+          if (state.activeTab === "alerts") render();
+          else { renderHeaderAndNav(); refreshIcons(); }
+          if (hasNew && state.activeTab !== "alerts") showToast("عندك إشعار جديد في الإنذارات", "success");
+        } catch (e) {
+          // فشل تحديث الإشعارات ما يغيّرش حالة تسجيل الدخول أو التبويب المفتوح.
+        } finally {
+          notificationPollBusy = false;
+        }
       }
 
       function getDayCrowdingInfo(dateStr) {
@@ -1047,23 +1098,24 @@
 
         const nav = document.getElementById("bottomNav");
         const pendingCount = state.data.requests.filter(r => r.status === "معلق").length;
-        const totalAlerts = state.data.redFlags.absences.length + state.data.redFlags.compliance.length + state.data.redFlags.defects.length;
+        const unreadAlerts = unreadAppNotificationCount();
 
         const tabs = user.isManager ? [
           { id: "home", icon: "layout-dashboard", label: "الرئيسية" },
           { id: "leaves", icon: "calendar-days", label: "الإجازات", badge: pendingCount > 0 ? pendingCount : "" },
           { id: "log", icon: "plus-circle", label: "تسجيل" },
           { id: "workers", icon: "users", label: "العمال" },
-          { id: "alerts", icon: "alert-triangle", label: "الإنذارات", badge: totalAlerts > 0 ? totalAlerts : "" }
+          { id: "alerts", icon: "alert-triangle", label: "الإنذارات", badge: unreadAlerts || "" }
         ] : [
           { id: "worker_leave", icon: "calendar-plus", label: "طلب إجازة" },
           { id: "worker_record", icon: "clipboard-list", label: "سجلي" },
-          { id: "worker_kpi", icon: "trending-up", label: "التارجت" }
+          { id: "worker_kpi", icon: "trending-up", label: "التارجت" },
+          { id: "alerts", icon: "alert-triangle", label: "الإنذارات", badge: unreadAlerts || "" }
         ];
 
         if (!tabs.some(t => t.id === state.activeTab)) state.activeTab = tabs[0].id;
 
-        nav.className = `pointer-events-auto glass-bar border border-white/[0.1] rounded-2xl px-1.5 py-1.5 grid gap-1 shadow-[0_12px_36px_rgba(0,0,0,0.65)] ${tabs.length === 5 ? "grid-cols-5" : "grid-cols-3"}`;
+        nav.className = `pointer-events-auto glass-bar border border-white/[0.1] rounded-2xl px-1.5 py-1.5 grid gap-1 shadow-[0_12px_36px_rgba(0,0,0,0.65)] ${tabs.length === 5 ? "grid-cols-5" : "grid-cols-4"}`;
         nav.innerHTML = tabs.map(t => {
           const active = state.activeTab === t.id;
           return `
@@ -1079,6 +1131,7 @@
           btn.addEventListener("click", () => {
             state.activeTab = btn.getAttribute("data-tab");
             render();
+            if (state.activeTab === "alerts") refreshAppNotifications();
           });
         });
       }
@@ -1973,10 +2026,10 @@
         const renderRows = (items) => items.map(e => `
           <div class="flex items-center gap-1.5">
           <button type="button" data-wpcode="${escapeHtml(e.code)}" class="open-wp-btn flex-1 min-w-0 surface-card rounded-2xl p-3.5 text-right hover:border-white/[0.16] transition flex items-center justify-between gap-2.5">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full shrink-0 ${e.hasTelegram ? "bg-emerald-400" : "bg-zinc-600"}"></span>
-                <p class="text-xs font-bold text-white truncate">${escapeHtml(e.name)}</p>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start gap-1.5">
+                <span class="w-1.5 h-1.5 mt-1.5 rounded-full shrink-0 ${e.hasTelegram ? "bg-emerald-400" : "bg-zinc-600"}"></span>
+                <bdi dir="auto" class="worker-directory-name text-xs font-bold text-white">${escapeHtml(e.name)}</bdi>
               </div>
               <p class="text-[11px] text-zinc-500 mt-0.5"><span class="num text-zinc-300 font-semibold">${escapeHtml(e.code)}</span> • ${escapeHtml(e.pos)}</p>
             </div>
@@ -2033,6 +2086,35 @@
         });
       }
 
+      function renderAppNotificationFeed(container) {
+        const items = state.liveMode && state.isAuthenticated ? state.notificationFeed : [];
+        const unread = unreadAppNotificationCount();
+        const section = document.createElement("section");
+        section.className = "surface-card rounded-3xl p-4 space-y-3";
+        section.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-white">إشعارات التسجيل</h2>
+            ${unread ? `<button type="button" class="mark-notifications-read px-2.5 py-1.5 rounded-xl bg-sky-500/10 text-sky-300 text-[11px] font-bold">تحديد الكل كمقروء</button>` : ""}
+          </div>
+          ${items.length ? `<ul class="space-y-2">${items.map(item => `
+            <li class="flex items-start gap-2 p-2.5 rounded-2xl bg-zinc-950/70 border border-white/[0.05]">
+              <span aria-hidden="true" class="w-1.5 h-1.5 mt-1.5 rounded-full shrink-0 ${state.notificationSeen.has(item.id) ? "bg-zinc-700" : "bg-sky-400"}"></span>
+              <div>
+                <p class="text-xs font-semibold text-zinc-100">${escapeHtml(item.title)}</p>
+                <p class="text-[11px] text-zinc-400 mt-0.5">${item.date ? `تاريخ السجل: <bdi class="num">${escapeHtml(item.date)}</bdi> • ` : ""}<bdi class="num">${escapeHtml(item.time)}</bdi></p>
+              </div>
+            </li>`).join("")}</ul>` : `<p class="text-xs text-zinc-400">مفيش إشعارات تسجيل لحد دلوقتي.</p>`}
+        `;
+        container.prepend(section);
+        const markRead = section.querySelector(".mark-notifications-read");
+        if (markRead) markRead.addEventListener("click", () => {
+          const seen = Array.from(new Set([...items.map(item => item.id), ...state.notificationSeen])).slice(0, 200);
+          state.notificationSeen = new Set(seen);
+          savePref(notificationSeenKey(), JSON.stringify(seen));
+          render();
+        });
+      }
+
       function renderLeaderAlerts(container) {
         const tabs = [
           { id: "all", label: "الكل" },
@@ -2082,6 +2164,7 @@
         container.querySelectorAll(".alert-wp-btn").forEach(btn => {
           btn.addEventListener("click", () => openWorkerProfile(btn.getAttribute("data-wpcode")));
         });
+        renderAppNotificationFeed(container);
       }
 
       function renderWorkerLeave(container) {
@@ -2314,6 +2397,7 @@
           if (state.activeTab === "worker_leave") renderWorkerLeave(main);
           else if (state.activeTab === "worker_record") renderWorkerRecord(main);
           else if (state.activeTab === "worker_kpi") renderWorkerKpi(main);
+          else if (state.activeTab === "alerts") { main.innerHTML = ""; renderAppNotificationFeed(main); }
         }
         refreshIcons();
       }
@@ -2472,6 +2556,9 @@
       if (copyTempEl) copyTempEl.addEventListener("click", copyTempPassword);
 
       document.getElementById("logoutBtn").addEventListener("click", () => {
+        state.notificationEpoch++;
+        state.notificationFeed = [];
+        state.notificationSeen.clear();
         clearSessionCreds();
         state.isAuthenticated = false;
         document.getElementById("secureCodeInput").value = "";
@@ -2792,6 +2879,10 @@
 
       if (state.liveMode && state.isAuthenticated) fetchLiveBootstrap();
       else render();
+      setInterval(refreshAppNotifications, 120000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshAppNotifications();
+      });
     })();
   </script>
   <script>
