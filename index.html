@@ -50,7 +50,7 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .lucide { stroke-width: 1.9; }
-    .worker-directory-name { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+    .person-name { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
   </style>
   <link rel="icon" type="image/png" sizes="32x32" href="./shift-favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./shift-apple-180.png" />
@@ -75,10 +75,8 @@
                 <span>معاينة</span>
               </span>
             </div>
-            <p id="userSubtitle" class="text-[11px] text-zinc-400 truncate mt-0.5">Mohamed Elsayed • T.L</p>
           </div>
         </div>
-
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="installAppBtn" type="button" class="hidden h-9 px-3 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-[11px] font-bold items-center gap-1.5 transition">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -98,6 +96,7 @@
           </button>
         </div>
       </div>
+      <p id="userSubtitle" class="text-[11px] text-zinc-400 mt-1.5">Mohamed Elsayed • T.L</p>
 
       <!-- Preview Role Switcher -->
       <div id="roleSwitcherBar" class="mt-3 grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-900/90 border border-white/[0.06]">
@@ -382,9 +381,9 @@
     <!-- Worker Profile Sheet -->
     <div id="workerProfileModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-2.5">
       <div class="w-full max-w-md max-h-[86vh] flex flex-col rounded-3xl bg-[#12141a] border border-white/[0.1] shadow-2xl overflow-hidden">
-        <div class="flex items-center justify-between px-5 py-4 border-b border-white/[0.07] shrink-0">
+        <div class="flex items-center justify-between gap-2 px-5 py-4 border-b border-white/[0.07] shrink-0">
           <div class="min-w-0">
-            <h2 id="wpName" class="text-sm font-bold text-white truncate">ملف العامل</h2>
+            <h2 class="text-sm font-bold text-white"><bdi id="wpName" dir="auto" class="person-name block">ملف العامل</bdi></h2>
             <p id="wpMeta" class="text-[11px] text-zinc-400 truncate mt-0.5"></p>
           </div>
           <button id="closeWpBtn" type="button" class="w-8 h-8 rounded-full bg-zinc-900 border border-white/[0.08] text-zinc-400 hover:text-white flex items-center justify-center shrink-0">
@@ -661,6 +660,12 @@
           return { code: "2670", name: "Belal Ahmed Hassan Mohamed", role: "User", position: "DB01", isLeader: false, isManager: false };
         }
         return { code: "2620", name: "Mohamed Ahmed Hassan Elsayed", role: "Admin", position: "T.L", isLeader: true, isManager: true };
+      }
+
+      // حساب العرض = نفس صلاحيات القيادة، ما عدا رصيد الإجازات (ممنوع تماماً).
+      function canLead(user) {
+        const u = user || getCurrentUser();
+        return Boolean(u && (u.canLead === true || u.isLeader === true || u.isViewer === true));
       }
 
       function getTelegramInitData() {
@@ -956,21 +961,12 @@
         let profileData = null;
         if (state.liveMode) {
           try {
-            let j;
-            if (getCurrentUser().isViewer) {
-              j = await postLiveAction({ api: "worker_profile", target_code: targetCode });
-            } else {
-              const qs = new URLSearchParams({ api: "worker_profile", target_code: targetCode });
-              if (detectedTgUserId) qs.set("tg_id", detectedTgUserId);
-              else { qs.set("code", state.loginCode); qs.set("password", state.loginPassword); }
-              const r = await fetch(state.apiUrl + "?" + qs.toString());
-              j = await r.json();
-            }
+            const j = await postLiveAction({ api: "worker_profile", target_code: targetCode });
             if (j && j.ok) profileData = j;
           } catch (e) {}
         }
         if (profileSession !== state.notificationEpoch) return;
-        if (!profileData && state.liveMode && getCurrentUser().isViewer) {
+        if (!profileData && state.liveMode) {
           wpBody.innerHTML = `<div class="py-10 text-center text-xs text-zinc-500">تعذر تحميل سجل العامل. حاول تاني.</div>`;
           return;
         }
@@ -985,6 +981,7 @@
           };
         }
 
+        if (profileData.worker && profileData.worker.name) wpName.textContent = profileData.worker.name;
         const curUser = getCurrentUser();
         const renderList = (title, items, emptyTxt) => `
           <div class="rounded-2xl bg-zinc-950/90 border border-white/[0.06] p-3.5 space-y-2">
@@ -994,11 +991,11 @@
             </div>
             ${items.length === 0 ? `<p class="text-[11px] text-zinc-500">${emptyTxt}</p>` : items.map(it => `
               <div class="p-2.5 rounded-xl bg-zinc-900/80 border border-white/[0.05] text-xs">
-                <div class="flex justify-between text-[10px] text-zinc-500">
-                  <span class="num">${escapeHtml(it.date)}</span>
-                  <span>${escapeHtml(it.status || it.by || "")}</span>
+                <div class="flex justify-between gap-2 text-[10px] text-zinc-500">
+                  <span class="num shrink-0">${escapeHtml(it.date)}</span>
+                  <bdi dir="auto" class="person-name">${escapeHtml(it.status || it.by || "")}</bdi>
                 </div>
-                ${curUser.isViewer ? (it.leaveType ? `<p class="text-zinc-100 font-medium mt-1">${escapeHtml(it.leaveType)}</p>` : "") : `<p class="text-zinc-100 font-medium mt-1">${escapeHtml(it.note || it.reason || it.leaveType || "-")}</p>`}
+                <p class="text-zinc-100 font-medium mt-1">${escapeHtml(it.note || it.reason || it.leaveType || "-")}</p>
               </div>
             `).join("")}
           </div>
@@ -1075,7 +1072,7 @@
 
         syncAuthUi();
         if (aiBtn) {
-          if (user.isManager && !user.isViewer && state.isAuthenticated) { aiBtn.classList.remove("hidden"); aiBtn.classList.add("flex"); }
+          if (user.isManager && state.isAuthenticated) { aiBtn.classList.remove("hidden"); aiBtn.classList.add("flex"); }
           else { aiBtn.classList.add("hidden"); aiBtn.classList.remove("flex"); }
         }
         if (outBtn) {
@@ -1083,12 +1080,21 @@
           else { outBtn.classList.add("hidden"); outBtn.classList.remove("flex"); }
           const chPwBtn = document.getElementById("changePwBtn");
           if (chPwBtn) {
-            if (state.liveMode && state.isAuthenticated && !user.isViewer) { chPwBtn.classList.remove("hidden"); chPwBtn.classList.add("flex"); }
+            if (state.liveMode && state.isAuthenticated) { chPwBtn.classList.remove("hidden"); chPwBtn.classList.add("flex"); }
             else { chPwBtn.classList.add("hidden"); chPwBtn.classList.remove("flex"); }
           }
         }
 
-        sub.textContent = `${shortName(user.name)} • ${user.position} (${user.code})`;
+        sub.classList.toggle("truncate", !user.isManager);
+        sub.classList.toggle("person-name", !!user.isManager);
+        if (user.isManager) {
+          const fullName = document.createElement("bdi");
+          fullName.dir = "auto";
+          fullName.textContent = user.name;
+          sub.replaceChildren(fullName, ` • ${user.position} (${user.code})`);
+        } else {
+          sub.textContent = `${shortName(user.name)} • ${user.position} (${user.code})`;
+        }
         if (state.liveMode && state.isAuthenticated && state.user && state.user.proven === false && !state.user.isTest) {
           badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>هوية غير مثبتة</span>`;
           badge.className = "inline-flex items-center gap-1.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25 shrink-0";
@@ -1120,7 +1126,7 @@
         const tabs = user.isManager ? [
           { id: "home", icon: "layout-dashboard", label: "الرئيسية" },
           { id: "leaves", icon: "calendar-days", label: "الإجازات", badge: pendingCount > 0 ? pendingCount : "" },
-          ...(user.isViewer ? [] : [{ id: "log", icon: "plus-circle", label: "تسجيل" }]),
+          { id: "log", icon: "plus-circle", label: "تسجيل" },
           { id: "workers", icon: "users", label: "العمال" },
           { id: "alerts", icon: "alert-triangle", label: "الإنذارات", badge: unreadAlerts || "" }
         ] : [
@@ -1226,7 +1232,7 @@
         const sd = getShiftData();
         const cur = (sd && sd.currentWeek && sd.currentWeek.shift) ? String(sd.currentWeek.shift) : "";
         const weekRange = getFactoryWeekRange(getTodayDateStr());
-        const canEdit = Boolean(getCurrentUser().isLeader);
+        const canEdit = canLead();
         const isOverride = Boolean(sd && sd.currentWeek && sd.currentWeek.override);
         const statusLine = !state.liveMode
           ? `<p class="text-[11px] text-zinc-500">وضع المعاينة — مفيش اتصال بالشيت، فمفيش وردية أسبوع مقروءة.</p>`
@@ -1365,7 +1371,7 @@
               ${rows.map(w => `
                 <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-zinc-950/90 border border-white/[0.05]">
                   <div class="min-w-0">
-                    <p class="text-[11px] font-bold text-zinc-100 truncate">${escapeHtml(shortName(w.name))}</p>
+                    <bdi dir="auto" class="person-name block text-[11px] font-bold text-zinc-100">${escapeHtml(w.name)}</bdi>
                     <p class="text-[10px] text-zinc-500 mt-0.5"><span class="num">${escapeHtml(w.code)}</span> • ${escapeHtml(w.pos)}${w.shift ? ` • <span class="num font-semibold ${w.shift === "3rd" ? "text-emerald-400" : (w.shift === "2nd" ? "text-sky-400" : "text-zinc-400")}">${escapeHtml(w.shift)}</span>` : ""}</p>
                   </div>
                   <div class="flex items-center gap-2 shrink-0 num text-[11px]">
@@ -1398,12 +1404,10 @@
             </div>
             <div class="flex items-baseline justify-between mt-2">
               <p class="num text-4xl font-bold text-white">${formatNum(info.avgLpch)}</p>
-              ${getCurrentUser().isViewer ? "" : `
-                <button type="button" id="openKpiModalBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-[11px] font-extrabold transition">
+              <button type="button" id="openKpiModalBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-[11px] font-extrabold transition">
                   <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                   <span>تسجيل KPI</span>
                 </button>
-              `}
             </div>
             <div class="grid grid-cols-3 gap-2 mt-4 pt-3.5 border-t border-white/[0.06]">
               <div>
@@ -1483,9 +1487,9 @@
               ? `<p class="text-xs text-zinc-500 py-1">لا توجد إجازات مسجلة لغداً (${escapeHtml(state.data.tomorrow)}).</p>`
               : `<div class="space-y-2">
                   ${state.data.tomorrowLeaves.map(lv => `
-                    <div class="flex items-center justify-between p-3 rounded-2xl bg-zinc-950/80 border border-white/[0.05]">
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-zinc-950/80 border border-white/[0.05]">
                       <div class="min-w-0">
-                        <p class="text-xs font-bold text-zinc-100 truncate">${escapeHtml(lv.name)}</p>
+                        <bdi dir="auto" class="person-name block text-xs font-bold text-zinc-100">${escapeHtml(lv.name)}</bdi>
                         <p class="text-[11px] text-zinc-500 mt-0.5">البوزيشن: <span class="text-sky-400 font-semibold">${escapeHtml(lv.pos)}</span> • ${escapeHtml(lv.leaveType)}</p>
                       </div>
                       <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full shrink-0 ${lv.status === "مقبول" ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20" : "bg-amber-500/10 text-amber-300 border border-amber-500/20"}">${escapeHtml(lv.status)}</span>
@@ -1638,7 +1642,7 @@
                   <h3 class="num text-xs font-bold text-white">${escapeHtml(selDate)}</h3>
                   <p class="text-[11px] mt-0.5 ${isSelBlocked ? "text-rose-400" : "text-emerald-400"}">${isSelBlocked ? "اليوم مقفول (كومبليت)" : "اليوم متاح للإجازات"}</p>
                 </div>
-                ${user.isLeader ? `
+                ${canLead(user) ? `
                   <button type="button" id="toggleBlockBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${isSelBlocked ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" : "bg-rose-500/15 text-rose-300 border border-rose-500/30"}">
                     ${isSelBlocked ? "فتح اليوم" : "قفل اليوم"}
                   </button>
@@ -1647,12 +1651,12 @@
               ${selLeaves.length === 0
                 ? `<p class="text-xs text-zinc-500">لا توجد إجازات مسجلة في هذا اليوم.</p>`
                 : selLeaves.map(lv => `
-                    <div class="flex items-center justify-between p-3 rounded-2xl bg-zinc-950/80 border border-white/[0.05]">
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-zinc-950/80 border border-white/[0.05]">
                       <div class="min-w-0">
-                        <p class="text-xs font-bold text-zinc-100 truncate">${escapeHtml(lv.name)}</p>
+                        <bdi dir="auto" class="person-name block text-xs font-bold text-zinc-100">${escapeHtml(lv.name)}</bdi>
                         <p class="text-[11px] text-zinc-500 mt-0.5">${escapeHtml(lv.pos)} • ${escapeHtml(lv.leaveType)}</p>
                       </div>
-                      <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full ${lv.status === "مقبول" ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-300"}">${escapeHtml(lv.status)}</span>
+                      <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full shrink-0 ${lv.status === "مقبول" ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-300"}">${escapeHtml(lv.status)}</span>
                     </div>
                   `).join("")
               }
@@ -1711,12 +1715,12 @@
               : list.map(req => {
                   const statusStyle = req.status === "مقبول" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
                     : (req.status === "مرفوض" ? "bg-rose-500/10 text-rose-400 border-rose-500/25" : "bg-amber-500/10 text-amber-300 border-amber-500/25");
-                  const canEscalate = String(user.role || "").toLowerCase() === "admin" && req.leaveType !== "عارضة";
+                  const canEscalate = (String(user.role || "").toLowerCase() === "admin" || user.isViewer === true) && req.leaveType !== "عارضة";
                   return `
                     <div class="surface-card rounded-3xl p-4 space-y-3">
                       <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
-                          <p class="text-xs font-bold text-white truncate">${escapeHtml(req.name)}</p>
+                          <bdi dir="auto" class="person-name block text-xs font-bold text-white">${escapeHtml(req.name)}</bdi>
                           <p class="text-[11px] text-zinc-400 mt-0.5 flex flex-wrap items-center gap-1.5"><span class="num text-sky-400 font-semibold">${escapeHtml(req.code)}</span> • ${escapeHtml(req.leaveType)} • <span class="num">${escapeHtml(req.date)}</span> ${(() => {
                             const ci = getDayCrowdingInfo(req.date);
                             const cls = ci.level === "blocked" ? "bg-rose-500/20 text-rose-300 border-rose-500/30" : (ci.level === "crowded" ? "bg-rose-500/15 text-rose-400 border-rose-500/25" : (ci.level === "moderate" ? "bg-amber-500/15 text-amber-300 border-amber-500/25" : "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"));
@@ -1725,8 +1729,8 @@
                         </div>
                         <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full border shrink-0 ${statusStyle}">${escapeHtml(req.status)}</span>
                       </div>
-                      ${user.isViewer ? "" : `<p class="text-xs text-zinc-300 bg-zinc-950/90 rounded-xl px-3 py-2 border border-white/[0.05]">${escapeHtml(req.reason || "بدون سبب")}</p>`}
-                      ${(req.status === "معلق" && user.isLeader) ? `
+                      <p class="text-xs text-zinc-300 bg-zinc-950/90 rounded-xl px-3 py-2 border border-white/[0.05]">${escapeHtml(req.reason || "بدون سبب")}</p>
+                      ${(req.status === "معلق" && canLead(user)) ? `
                         <div class="space-y-2">
                           <div class="grid grid-cols-2 gap-2">
                             <button type="button" data-review-id="${escapeHtml(req.id)}" data-decision="مقبول" class="review-leave-btn py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs transition">قبول</button>
@@ -1737,7 +1741,7 @@
                           ` : ""}
                         </div>
                       ` : ""}
-                      ${(req.status === "مقبول" && user.isLeader) ? `
+                      ${(req.status === "مقبول" && canLead(user)) ? `
                         <button type="button" data-cancel-id="${escapeHtml(req.id)}" data-cancel-name="${escapeHtml(req.name)}" data-cancel-date="${escapeHtml(req.date)}" class="cancel-leave-btn w-full py-2 rounded-xl bg-zinc-900 hover:bg-rose-500/10 text-rose-300 border border-rose-500/20 font-semibold text-[11px] transition">🚫 إلغاء الإجازة</button>
                       ` : ""}
                     </div>
@@ -1762,7 +1766,7 @@
             const strip = document.createElement("div");
             strip.className = "space-y-2 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-2.5";
             strip.innerHTML = `
-              <p class="text-[11px] text-rose-200 leading-relaxed text-center">تأكيد إلغاء إجازة <span class="font-bold">${escapeHtml(wName)}</span> بتاريخ <span class="num font-bold whitespace-nowrap" dir="ltr">${escapeHtml(wDate)}</span>؟<br><span class="text-rose-300/80">هتترجع «مرفوضة»، والرصيد هيرجع زي ما كان، والعامل هيتبلغ.</span></p>
+              <p class="text-[11px] text-rose-200 leading-relaxed text-center">تأكيد إلغاء إجازة <bdi dir="auto" class="person-name font-bold">${escapeHtml(wName)}</bdi> بتاريخ <span class="num font-bold whitespace-nowrap" dir="ltr">${escapeHtml(wDate)}</span>؟<br><span class="text-rose-300/80">هتترجع «مرفوضة»، والرصيد هيرجع زي ما كان، والعامل هيتبلغ.</span></p>
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" class="cancel-confirm-btn py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 font-bold text-[11px] transition">نعم، إلغاء الإجازة</button>
                 <button type="button" class="cancel-abort-btn py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-white/[0.08] font-semibold text-[11px] transition">تراجع</button>
@@ -1842,7 +1846,7 @@
           { id: "compliance", icon: "camera", label: "تصوير" },
           { id: "defect", icon: "wrench", label: "دفكت" }
         ];
-        if (user.isLeader) types.push({ id: "leave", icon: "calendar-check", label: "إجازة" });
+        if (canLead(user)) types.push({ id: "leave", icon: "calendar-check", label: "إجازة" });
         types.push({ id: "message", icon: "send", label: "رسالة" });
 
         const q = state.empSearch.trim().toLowerCase();
@@ -1882,6 +1886,7 @@
                     <select id="msgEmpSelect" required class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white">
                       ${state.data.employees.map(e => `<option value="${escapeHtml(e.code)}">${escapeHtml(e.code)} — ${escapeHtml(e.name)} ${e.hasTelegram ? "✓" : "(غير مربوط)"}</option>`).join("")}
                     </select>
+                    <bdi dir="auto" id="msgEmpFullName" class="person-name block text-[11px] text-zinc-300 mt-1"></bdi>
                   </div>
                 ` : ""}
                 <div>
@@ -1902,6 +1907,7 @@
                 <select id="empSelect" required class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white focus:outline-none focus:border-sky-500/60">
                   ${filteredEmps.map(e => `<option value="${escapeHtml(e.code)}">${escapeHtml(e.code)} — ${escapeHtml(e.name)} (${escapeHtml(e.pos)})</option>`).join("")}
                 </select>
+                <bdi dir="auto" id="empFullName" class="person-name block text-[11px] text-zinc-300 mt-1"></bdi>
               </div>
 
               ${state.quickLogType === "leave" ? `
@@ -1965,6 +1971,18 @@
         container.querySelectorAll(".mlt-btn").forEach(btn => {
           btn.addEventListener("click", () => { state.mgrLeaveType = btn.getAttribute("data-mlt"); render(); });
         });
+        const updateSelectedName = (select, outputId) => {
+          const output = document.getElementById(outputId);
+          if (!select || !output) return;
+          const employee = state.data.employees.find(e => String(e.code) === select.value);
+          output.textContent = employee ? employee.name : "";
+        };
+        [["empSelect", "empFullName"], ["msgEmpSelect", "msgEmpFullName"]].forEach(([selectId, outputId]) => {
+          const select = document.getElementById(selectId);
+          if (!select) return;
+          updateSelectedName(select, outputId);
+          select.addEventListener("change", () => updateSelectedName(select, outputId));
+        });
         const empSearchEl = document.getElementById("empSearchInput");
         if (empSearchEl) empSearchEl.addEventListener("input", (ev) => {
           state.empSearch = ev.target.value;
@@ -1972,6 +1990,7 @@
           const qNow = state.empSearch.trim().toLowerCase();
           const matched = state.data.employees.filter(e => !qNow || String(e.code).toLowerCase().includes(qNow) || String(e.name).toLowerCase().includes(qNow) || String(e.pos).toLowerCase().includes(qNow));
           sel.innerHTML = matched.map(e => `<option value="${escapeHtml(e.code)}">${escapeHtml(e.code)} — ${escapeHtml(e.name)} (${escapeHtml(e.pos)})</option>`).join("");
+          updateSelectedName(sel, "empFullName");
         });
 
         const qlFormEl = document.getElementById("quickLogForm");
@@ -1999,7 +2018,7 @@
             const emp = state.data.employees.find(e => e.code === targetCode);
             if (state.quickLogType === "leave") {
               state.data.requests.unshift({ id: "REQ-" + String(Date.now()).slice(-6), code: targetCode, name: emp ? emp.name : targetCode, pos: emp ? emp.pos : "-", date: dateVal, days: 1, status: "مقبول", reason: noteVal || "بمعرفة الإدارة", leaveType: state.mgrLeaveType });
-              showToast(`تم تسجيل إجازة (${state.mgrLeaveType}) لـ ${emp ? shortName(emp.name) : targetCode}`, "success");
+              showToast(`تم تسجيل إجازة (${state.mgrLeaveType}) لـ ${emp ? emp.name : targetCode}`, "success");
             } else {
               const bucketKey = state.quickLogType === "absence" ? "absences" : (state.quickLogType === "compliance" ? "compliance" : "defects");
               const list = state.data.redFlags[bucketKey];
@@ -2021,14 +2040,14 @@
         );
         const linkedCount = state.data.employees.filter(e => e.hasTelegram).length;
 
-        const canResetPw = getCurrentUser().isLeader;
+        const canResetPw = canLead();
         const renderRows = (items) => items.map(e => `
           <div class="flex items-center gap-1.5">
           <button type="button" data-wpcode="${escapeHtml(e.code)}" class="open-wp-btn flex-1 min-w-0 surface-card rounded-2xl p-3.5 text-right hover:border-white/[0.16] transition flex items-center justify-between gap-2.5">
             <div class="flex-1 min-w-0">
               <div class="flex items-start gap-1.5">
                 <span class="w-1.5 h-1.5 mt-1.5 rounded-full shrink-0 ${e.hasTelegram ? "bg-emerald-400" : "bg-zinc-600"}"></span>
-                <bdi dir="auto" class="worker-directory-name text-xs font-bold text-white">${escapeHtml(e.name)}</bdi>
+                <bdi dir="auto" class="person-name text-xs font-bold text-white">${escapeHtml(e.name)}</bdi>
               </div>
               <p class="text-[11px] text-zinc-500 mt-0.5"><span class="num text-zinc-300 font-semibold">${escapeHtml(e.code)}</span> • ${escapeHtml(e.pos)}</p>
             </div>
@@ -2049,7 +2068,7 @@
                 <h2 class="text-sm font-bold text-white">دليل العمال</h2>
                 <span class="num text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-900 border border-white/[0.08] text-emerald-400">${linkedCount}/${state.data.employees.length}</span>
               </div>
-              ${getCurrentUser().isLeader ? `
+              ${canLead() ? `
                 <button id="openAddEmpBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-zinc-950 text-[11px] font-extrabold transition">
                   <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
                   <span>عامل جديد</span>
@@ -2099,7 +2118,7 @@
             <li class="flex items-start gap-2 p-2.5 rounded-2xl bg-zinc-950/70 border border-white/[0.05]">
               <span aria-hidden="true" class="w-1.5 h-1.5 mt-1.5 rounded-full shrink-0 ${state.notificationSeen.has(item.id) ? "bg-zinc-700" : "bg-sky-400"}"></span>
               <div>
-                <p class="text-xs font-semibold text-zinc-100">${escapeHtml(item.title)}</p>
+                <p dir="auto" class="person-name text-xs font-semibold text-zinc-100">${escapeHtml(item.title)}</p>
                 <p class="text-[11px] text-zinc-400 mt-0.5">${item.date ? `تاريخ السجل: <bdi class="num">${escapeHtml(item.date)}</bdi> • ` : ""}<bdi class="num">${escapeHtml(item.time)}</bdi></p>
               </div>
             </li>`).join("")}</ul>` : `<p class="text-xs text-zinc-400">مفيش إشعارات تسجيل لحد دلوقتي.</p>`}
@@ -2144,9 +2163,9 @@
               <div class="surface-card rounded-3xl p-4 space-y-2.5">
                 <h3 class="text-xs font-bold ${sec.accent}">${sec.title}</h3>
                 ${sec.items.length === 0 ? `<p class="text-xs text-zinc-500">لا يوجد عمال في هذه الفئة</p>` : sec.items.map(w => `
-                  <button type="button" data-wpcode="${escapeHtml(w.code)}" class="alert-wp-btn w-full text-right flex items-center justify-between p-3 rounded-2xl bg-zinc-950/90 hover:bg-zinc-900 border border-white/[0.05] transition">
+                  <button type="button" data-wpcode="${escapeHtml(w.code)}" class="alert-wp-btn w-full text-right flex items-center justify-between gap-2 p-3 rounded-2xl bg-zinc-950/90 hover:bg-zinc-900 border border-white/[0.05] transition">
                     <div class="min-w-0">
-                      <p class="text-xs font-bold text-zinc-100 truncate">${escapeHtml(w.name)}</p>
+                      <bdi dir="auto" class="person-name block text-xs font-bold text-zinc-100">${escapeHtml(w.name)}</bdi>
                       <p class="text-[11px] text-zinc-500 mt-0.5"><span class="num">${escapeHtml(w.code)}</span> • ${escapeHtml(w.pos)} • <span class="num">${escapeHtml(w.lastDate)}</span></p>
                     </div>
                     <span class="num px-2.5 py-1 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 text-xs font-bold shrink-0">${w.count} ${sec.unit}</span>
