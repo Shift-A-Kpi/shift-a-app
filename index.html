@@ -237,7 +237,7 @@
 
         <div class="px-3.5 py-2.5 border-b border-white/[0.05] flex gap-1.5 overflow-x-auto no-scrollbar bg-[#0e1015]">
           <button type="button" data-ai-prompt="اعمل لي ملخص سريع لوضع الشفت اليوم" class="ai-quick-chip shrink-0 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] font-semibold text-zinc-300 transition">ملخص الشفت</button>
-          <button type="button" data-ai-prompt="مين العمال اللي عليهم إنذارات غياب السنة دي؟" class="ai-quick-chip shrink-0 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] font-semibold text-zinc-300 transition">إنذارات الغياب</button>
+          <button type="button" data-ai-prompt="مين العمال اللي عليهم إشعارات غياب السنة دي؟" class="ai-quick-chip shrink-0 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] font-semibold text-zinc-300 transition">إشعارات الغياب</button>
           <button type="button" data-ai-prompt="مين في إجازة بكرة؟" class="ai-quick-chip shrink-0 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] font-semibold text-zinc-300 transition">إجازات بكرة</button>
           <button type="button" data-ai-prompt="إيه متوسط LPCH ونسبة الإسكراب آخر أسبوع؟" class="ai-quick-chip shrink-0 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-white/[0.08] text-[11px] font-semibold text-zinc-300 transition">تحليل التارجت</button>
         </div>
@@ -355,12 +355,12 @@
             <label for="newEmpName" class="block text-[11px] font-semibold text-zinc-400 mb-1">الاسم بالكامل</label>
             <input id="newEmpName" type="text" required placeholder="اسم العامل" class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
           </div>
-          <div class="grid grid-cols-3 gap-2">
-            <div class="col-span-2">
+          <div id="newEmpPhoneGrid" class="grid grid-cols-3 gap-2">
+            <div id="newEmpPhoneWrap" class="col-span-2">
               <label for="newEmpPhone" class="block text-[11px] font-semibold text-zinc-400 mb-1">رقم الموبايل</label>
               <input id="newEmpPhone" type="tel" dir="ltr" required placeholder="01xxxxxxxxx" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
             </div>
-            <div>
+            <div id="newEmpBalWrap">
               <label for="newEmpBal" class="block text-[11px] font-semibold text-zinc-400 mb-1">الرصيد</label>
               <input id="newEmpBal" type="number" value="12" class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
             </div>
@@ -668,6 +668,18 @@
         const u = user || getCurrentUser();
         return Boolean(u && (u.canLead === true || u.isLeader === true || u.isViewer === true));
       }
+      // السوبرفايزر وحساب العرض: رصيد الإجازات مخفي تماماً، وبيتخفي معاه أي خانة بتعدّله
+      function applyBalanceUiVisibility() {
+        const u = state.user || {};
+        const hide = u.hideBalance === true || u.isViewer === true;
+        const wrap = document.getElementById("newEmpBalWrap");
+        const phoneWrap = document.getElementById("newEmpPhoneWrap");
+        if (!wrap) return;
+        wrap.style.display = hide ? "none" : "";
+        if (phoneWrap) phoneWrap.style.gridColumn = hide ? "span 3" : "";
+        const balInput = document.getElementById("newEmpBal");
+        if (balInput && hide) balInput.value = "12";
+      }
 
       function getTelegramInitData() {
         try {
@@ -728,6 +740,7 @@
             state.isAuthenticated = true;
             state.liveMode = true;
             state.user = json.user;
+            applyBalanceUiVisibility();
             if (state.user.isViewer) {
               document.getElementById("workerProfileModal").classList.add("hidden");
               document.getElementById("wpBody").textContent = "";
@@ -834,7 +847,7 @@
           state.notificationFeed = res.notifications;
           if (state.activeTab === "alerts") render();
           else { renderHeaderAndNav(); refreshIcons(); }
-          if (hasNew && state.activeTab !== "alerts") showToast("عندك إشعار جديد في الإنذارات", "success");
+          if (hasNew && state.activeTab !== "alerts") showToast("عندك إشعارات جديدة", "success");
         } catch (e) {
           // فشل تحديث الإشعارات ما يغيّرش حالة تسجيل الدخول أو التبويب المفتوح.
         } finally {
@@ -1003,7 +1016,7 @@
         `;
 
         const balVal = (profileData.worker && profileData.worker.balance !== null && profileData.worker.balance !== undefined) ? profileData.worker.balance : null;
-        const leaderBalCard = (!curUser.isViewer && curUser.isLeader && balVal !== null) ? `
+        const leaderBalCard = (!curUser.isViewer && !curUser.hideBalance && curUser.isLeader && balVal !== null) ? `
           <div class="rounded-2xl bg-sky-500/10 border border-sky-500/25 p-3 flex items-center justify-between gap-2">
             <div>
               <p class="text-[10px] text-sky-300 font-semibold">رصيد الإجازات (للقيادة فقط)</p>
@@ -1129,12 +1142,12 @@
           { id: "leaves", icon: "calendar-days", label: "الإجازات", badge: pendingCount > 0 ? pendingCount : "" },
           { id: "log", icon: "plus-circle", label: "تسجيل" },
           { id: "workers", icon: "users", label: "العمال" },
-          { id: "alerts", icon: "alert-triangle", label: "الإنذارات", badge: unreadAlerts || "" }
+          { id: "alerts", icon: "alert-triangle", label: "الإشعارات", badge: unreadAlerts || "" }
         ] : [
           { id: "worker_leave", icon: "calendar-plus", label: "طلب إجازة" },
           { id: "worker_record", icon: "clipboard-list", label: "سجلي" },
           { id: "worker_kpi", icon: "trending-up", label: "التارجت" },
-          { id: "alerts", icon: "alert-triangle", label: "الإنذارات", badge: unreadAlerts || "" }
+          { id: "alerts", icon: "alert-triangle", label: "الإشعارات", badge: unreadAlerts || "" }
         ];
 
         if (!tabs.some(t => t.id === state.activeTab)) state.activeTab = tabs[0].id;
@@ -1736,7 +1749,7 @@
               : list.map(req => {
                   const statusStyle = req.status === "مقبول" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
                     : (req.status === "مرفوض" ? "bg-rose-500/10 text-rose-400 border-rose-500/25" : "bg-amber-500/10 text-amber-300 border-amber-500/25");
-                  const canEscalate = (String(user.role || "").toLowerCase() === "admin" || user.isViewer === true) && req.leaveType !== "عارضة";
+                  const canEscalate = canLead(user) && req.leaveType !== "عارضة";
                   return `
                     <div class="surface-card rounded-3xl p-4 space-y-3">
                       <div class="flex items-start justify-between gap-2">
@@ -1787,7 +1800,7 @@
             const strip = document.createElement("div");
             strip.className = "space-y-2 rounded-xl border border-rose-500/25 bg-rose-500/[0.06] p-2.5";
             strip.innerHTML = `
-              <p class="text-[11px] text-rose-200 leading-relaxed text-center">تأكيد إلغاء إجازة <bdi dir="auto" class="person-name font-bold">${escapeHtml(wName)}</bdi> بتاريخ <span class="num font-bold whitespace-nowrap" dir="ltr">${escapeHtml(wDate)}</span>؟<br><span class="text-rose-300/80">هتترجع «مرفوضة»، والرصيد هيرجع زي ما كان، والعامل هيتبلغ.</span></p>
+              <p class="text-[11px] text-rose-200 leading-relaxed text-center">تأكيد إلغاء إجازة <bdi dir="auto" class="person-name font-bold">${escapeHtml(wName)}</bdi> بتاريخ <span class="num font-bold whitespace-nowrap" dir="ltr">${escapeHtml(wDate)}</span>؟<br><span class="text-rose-300/80">هتترجع «مرفوضة»، ${user.hideBalance ? "" : "والرصيد هيرجع زي ما كان، "}والعامل هيتبلغ.</span></p>
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" class="cancel-confirm-btn py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 font-bold text-[11px] transition">نعم، إلغاء الإجازة</button>
                 <button type="button" class="cancel-abort-btn py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-white/[0.08] font-semibold text-[11px] transition">تراجع</button>
@@ -1879,7 +1892,7 @@
           <div class="surface-card rounded-3xl p-4 space-y-4">
             <div>
               <h2 class="text-sm font-bold text-white">تسجيل إجراء سريع</h2>
-              <p class="text-[11px] text-zinc-500 mt-0.5">يُحفظ في الشيت مع إشعار فوري للعامل وإنذار السنة عند ≥ 2</p>
+              <p class="text-[11px] text-zinc-500 mt-0.5">يُحفظ في الشيت مع إشعار فوري للعامل وإشعار السنة عند ≥ 2</p>
             </div>
 
             <div class="grid ${types.length === 5 ? "grid-cols-5" : "grid-cols-4"} gap-1.5">
@@ -2033,7 +2046,7 @@
                 : { webapp_action: "quick_log", category: state.quickLogType, targetCode, date: dateVal, note: noteVal };
               const res = await postLiveAction(payload);
               if (res && res.ok) {
-                showToast(res.isRedFlag ? `${res.message} — تم تفعيل إنذار السنة` : res.message, res.isRedFlag ? "warn" : "success");
+                showToast(res.isRedFlag ? `${res.message} — تم تفعيل إشعار السنة` : res.message, res.isRedFlag ? "warn" : "success");
                 state.quickLogDate = null;
                 await fetchLiveBootstrap();
               } else { showToast((res && res.message) || "تعذر التسجيل", "error"); btn.disabled = false; }
@@ -2049,7 +2062,7 @@
               const existing = list.find(x => x.code === targetCode);
               if (existing) { existing.count += 1; existing.lastDate = dateVal; }
               else if (emp) list.unshift({ code: emp.code, name: emp.name, pos: emp.pos, count: 2, lastDate: dateVal });
-              showToast(`تم التسجيل + إشعار العامل + إنذار السنة`, "warn");
+              showToast(`تم التسجيل + إشعار العامل + إشعار السنة`, "warn");
             }
             document.getElementById("logNoteInput").value = "";
             state.quickLogDate = null;
@@ -2173,7 +2186,7 @@
         container.innerHTML = `
           <div class="surface-card rounded-3xl p-4 flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-bold text-white">إنذارات سنة <span class="num">${escapeHtml(state.data.year)}</span></h2>
+              <h2 class="text-sm font-bold text-white">إشعارات سنة <span class="num">${escapeHtml(state.data.year)}</span></h2>
               <p class="text-[11px] text-zinc-500 mt-0.5">اضغط على أي عامل لعرض ملفه الكامل</p>
             </div>
             <span class="num text-xs font-bold px-2.5 py-1 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/25">≥ 2</span>
@@ -2754,7 +2767,7 @@ ${dupHintHtml}
           const absFlags = (state.data.redFlags && state.data.redFlags.absences) ? state.data.redFlags.absences.length : 0;
           state.aiMessages.push({
             role: "assistant",
-            text: `ملخص المعاينة الفوري: متوسط LPCH هو ${avgLpch}، يوجد ${pending} طلبات إجازة معلقة، و ${absFlags} إنذارات غياب مسجلة. (في الوضع المباشر يتصل المساعد مباشرة بـ Gemini وبيانات الشيت الحية).`,
+            text: `ملخص المعاينة الفوري: متوسط LPCH هو ${avgLpch}، يوجد ${pending} طلبات إجازة معلقة، و ${absFlags} إشعارات غياب مسجلة. (في الوضع المباشر يتصل المساعد مباشرة بـ Gemini وبيانات الشيت الحية).`,
             pendingAction: null
           });
         }
