@@ -2209,6 +2209,16 @@
               ? "bg-amber-500/10 border-amber-500/30 text-amber-200"
               : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"));
         const crowdIcon = crowd.level === "blocked" ? "ban" : (crowd.level === "crowded" ? "alert-octagon" : (crowd.level === "moderate" ? "alert-circle" : "check-circle-2"));
+        // لو فيه سجل إجازة لك في نفس اليوم: نوضّح إن الطلب هيتعدّل مش هيتضاف جديد
+        const myRecOnDate = myReqs.find(r => r.date === selDate) || null;
+        const dupHintHtml = !myRecOnDate ? "" : `
+              <div class="rounded-2xl border p-3 flex items-start gap-2.5 bg-sky-500/10 border-sky-500/30 text-sky-200">
+                <i data-lucide="repeat" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold">فيه سجل إجازة لك في <span class="num">${escapeHtml(selDate)}</span> (${escapeHtml(myRecOnDate.status || "")})</p>
+                  <p class="text-[11px] opacity-90 mt-0.5">${myRecOnDate.status === "مقبول" ? "اليوم ده مسجل لك إجازة مقبولة — أي طلب جديد لنفس اليوم مش هيتسجل." : (myRecOnDate.status === "مرفوض" ? "فيه طلب مرفوض لك في اليوم ده — لو بعت تاني هيتعدل نفس السجل، مش هيتضاف طلب جديد." : "عندك طلب في اليوم ده — لو بعت تاني هيتعدّل نفس الطلب، مش هيتضاف طلب جديد.")}</p>
+                </div>
+              </div>`;
 
         container.innerHTML = `
           <div class="surface-card rounded-3xl p-4 space-y-4">
@@ -2261,7 +2271,7 @@
                   <p class="text-[11px] opacity-90 mt-0.5">${escapeHtml(crowd.detail)}</p>
                 </div>
               </div>
-
+${dupHintHtml}
               <div>
                 <label for="wReasonInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">السبب</label>
                 <input id="wReasonInput" type="text" required placeholder="اكتب السبب باختصار..." class="w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white" />
