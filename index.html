@@ -290,11 +290,11 @@
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label for="kpiDateInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">التاريخ</label>
-              <input id="kpiDateInput" type="date" value="2026-12-20" required class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
+              <input id="kpiDateInput" type="date" required class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
             </div>
             <div>
               <label for="kpiWeekInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">الأسبوع</label>
-              <input id="kpiWeekInput" type="text" value="WK:52" required class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
+              <input id="kpiWeekInput" type="text" required class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2 text-xs text-white" />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
@@ -599,9 +599,10 @@
         notificationEpoch: 0,
         notificationPollingReady: false,
         quickLogType: "absence",
+        quickLogDate: null,
         mgrLeaveType: "اعتيادي",
         workerLeaveType: "اعتيادي",
-        workerLeaveDate: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+        workerLeaveDate: null,
         kpiQueryMode: "recent",
         kpiSelectedWeek: "",
         kpiSelectedMonth: "",
@@ -1175,6 +1176,28 @@
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       }
 
+      // إضافة أيام على تاريخ yyyy-mm-dd من غير أي اعتماد على توقيت المتصفح
+      function addDaysToDateStr(dateStr, days) {
+        const p = String(dateStr || "").split("-");
+        const ms = Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2])) + (Number(days) || 0) * 86400000;
+        const dt = new Date(ms);
+        return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+      }
+
+      // رقم أسبوع المصنع (السبت ← الجمعة) بنفس حساب البوت — WK:nn
+      function getFactoryWeekLabel(dateStr) {
+        const p = String(dateStr || "").split("-");
+        const targetMs = Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+        const daysSinceSat = (new Date(targetMs).getUTCDay() + 1) % 7;
+        const weekStartMs = targetMs - daysSinceSat * 86400000;
+        const weekEnd = new Date(weekStartMs + 6 * 86400000);
+        const weekYear = weekEnd.getUTCFullYear();
+        const jan1 = new Date(Date.UTC(weekYear, 0, 1));
+        const jan1DaysSinceSat = (jan1.getUTCDay() + 1) % 7;
+        const wk1StartMs = jan1.getTime() - jan1DaysSinceSat * 86400000;
+        return "WK:" + (Math.floor((weekStartMs - wk1StartMs) / (7 * 86400000)) + 1);
+      }
+
       // أسبوع المصنع: السبت ← الجمعة (نفس حساب البوت)
       function getFactoryWeekRange(dateStr) {
         const parts = String(dateStr || "").split("-");
@@ -1509,9 +1532,7 @@
           state.leaveFilter = "معلق";
           render();
         });
-        document.getElementById("openKpiModalBtn")?.addEventListener("click", () => {
-          document.getElementById("kpiModal").classList.remove("hidden");
-        });
+        document.getElementById("openKpiModalBtn")?.addEventListener("click", () => { openKpiModal(); });
         mountCharts(kpi);
       }
 
@@ -1923,7 +1944,7 @@
 
               <div>
                 <label for="logDateInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">التاريخ</label>
-                <input id="logDateInput" type="date" value="2026-12-20" required class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white" />
+                <input id="logDateInput" type="date" value="${escapeHtml(state.quickLogDate || getTodayDateStr())}" required class="num w-full rounded-xl bg-zinc-950 border border-white/[0.09] px-3 py-2.5 text-xs text-white" />
               </div>
               <div>
                 <label for="logNoteInput" class="block text-[11px] font-semibold text-zinc-400 mb-1">التفاصيل</label>
@@ -1966,8 +1987,10 @@
         }
 
         container.querySelectorAll(".qtype-btn").forEach(btn => {
-          btn.addEventListener("click", () => { state.quickLogType = btn.getAttribute("data-qtype"); render(); });
+          btn.addEventListener("click", () => { state.quickLogType = btn.getAttribute("data-qtype"); state.quickLogDate = null; render(); });
         });
+        const qlDateEl = document.getElementById("logDateInput");
+        if (qlDateEl) qlDateEl.addEventListener("change", (ev) => { state.quickLogDate = ev.target.value || null; });
         container.querySelectorAll(".mlt-btn").forEach(btn => {
           btn.addEventListener("click", () => { state.mgrLeaveType = btn.getAttribute("data-mlt"); render(); });
         });
@@ -2011,6 +2034,7 @@
               const res = await postLiveAction(payload);
               if (res && res.ok) {
                 showToast(res.isRedFlag ? `${res.message} — تم تفعيل إنذار السنة` : res.message, res.isRedFlag ? "warn" : "success");
+                state.quickLogDate = null;
                 await fetchLiveBootstrap();
               } else { showToast((res && res.message) || "تعذر التسجيل", "error"); btn.disabled = false; }
             } catch (e) { showToast("تعذر الاتصال بالخادم", "error"); btn.disabled = false; }
@@ -2028,6 +2052,7 @@
               showToast(`تم التسجيل + إشعار العامل + إنذار السنة`, "warn");
             }
             document.getElementById("logNoteInput").value = "";
+            state.quickLogDate = null;
             render();
           }
         });
@@ -2188,17 +2213,17 @@
       function renderWorkerLeave(container) {
         const user = getCurrentUser();
         const myReqs = state.data.requests.filter(r => String(r.code) === String(user.code));
-        const selDate = state.workerLeaveDate || new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+        const selDate = state.workerLeaveDate || addDaysToDateStr(getTodayDateStr(), 1);
         const crowd = getDayCrowdingInfo(selDate);
 
         const dayNamesAr = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
         const upcomingDays = [];
-        const baseNow = new Date();
+        const todayCairo = getTodayDateStr();
         for (let i = 0; i < 14; i++) {
-          const dt = new Date(baseNow.getTime() + i * 86400000);
-          const iso = dt.toISOString().slice(0, 10);
+          const iso = addDaysToDateStr(todayCairo, i);
+          const dt = new Date(iso + "T00:00:00Z");
           const info = getDayCrowdingInfo(iso);
-          upcomingDays.push({ iso, dayNum: dt.getDate(), dayName: dayNamesAr[dt.getDay()], info });
+          upcomingDays.push({ iso, dayNum: dt.getUTCDate(), dayName: dayNamesAr[dt.getUTCDay()], info });
         }
 
         const crowdBoxStyle = crowd.level === "blocked"
@@ -2821,6 +2846,7 @@ ${dupHintHtml}
               document.getElementById("kpiScrapPctInput").value = res.scrapPct;
               if (res.dateInImage && /^\d{4}-\d{2}-\d{2}$/.test(res.dateInImage)) {
                 document.getElementById("kpiDateInput").value = res.dateInImage;
+                document.getElementById("kpiWeekInput").value = getFactoryWeekLabel(res.dateInImage);
               }
               statusEl.textContent = "تمت القراءة بنجاح — راجع الأرقام واضغط حفظ وإرسال";
               statusEl.className = "text-[10px] text-emerald-400 truncate font-semibold";
@@ -2848,7 +2874,22 @@ ${dupHintHtml}
         }
       });
 
+      // المودال بياخد تاريخ النهارده (القاهرة) ورقم أسبوعه كل مرة يتفتح
+      function openKpiModal() {
+        const todayStr = getTodayDateStr();
+        const dateEl = document.getElementById("kpiDateInput");
+        const weekEl = document.getElementById("kpiWeekInput");
+        if (dateEl) dateEl.value = todayStr;
+        if (weekEl) weekEl.value = getFactoryWeekLabel(todayStr);
+        document.getElementById("kpiModal").classList.remove("hidden");
+      }
+
       const kpiModal = document.getElementById("kpiModal");
+      const kpiDateEl = document.getElementById("kpiDateInput");
+      if (kpiDateEl) kpiDateEl.addEventListener("change", (ev) => {
+        const v = String(ev.target.value || "");
+        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) document.getElementById("kpiWeekInput").value = getFactoryWeekLabel(v);
+      });
       document.getElementById("closeKpiModalBtn").addEventListener("click", () => kpiModal.classList.add("hidden"));
       document.getElementById("kpiEntryForm").addEventListener("submit", async (ev) => {
         ev.preventDefault();
