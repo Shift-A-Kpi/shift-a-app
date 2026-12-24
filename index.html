@@ -668,6 +668,11 @@
         const u = user || getCurrentUser();
         return Boolean(u && (u.canLead === true || u.isLeader === true || u.isViewer === true));
       }
+      // أفعال القيادة فقط: قرار الإجازة (قبول / رفض / إلغاء) وقفل/فتح اليوم — تيم ليدر أو شفت ليدر أو حساب العرض
+      function canDecide(user) {
+        const u = user || getCurrentUser();
+        return Boolean(u && (u.isLeader === true || u.isViewer === true));
+      }
       // السوبرفايزر وحساب العرض: رصيد الإجازات مخفي تماماً، وبيتخفي معاه أي خانة بتعدّله
       function applyBalanceUiVisibility() {
         const u = state.user || {};
@@ -1676,7 +1681,7 @@
                   <h3 class="num text-xs font-bold text-white">${escapeHtml(selDate)}</h3>
                   <p class="text-[11px] mt-0.5 ${isSelBlocked ? "text-rose-400" : "text-emerald-400"}">${isSelBlocked ? "اليوم مقفول (كومبليت)" : "اليوم متاح للإجازات"}</p>
                 </div>
-                ${canLead(user) ? `
+                ${canDecide(user) ? `
                   <button type="button" id="toggleBlockBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${isSelBlocked ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" : "bg-rose-500/15 text-rose-300 border border-rose-500/30"}">
                     ${isSelBlocked ? "فتح اليوم" : "قفل اليوم"}
                   </button>
@@ -1749,7 +1754,7 @@
               : list.map(req => {
                   const statusStyle = req.status === "مقبول" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
                     : (req.status === "مرفوض" ? "bg-rose-500/10 text-rose-400 border-rose-500/25" : "bg-amber-500/10 text-amber-300 border-amber-500/25");
-                  const canEscalate = canLead(user) && req.leaveType !== "عارضة";
+                  const canEscalate = canDecide(user) && req.leaveType !== "عارضة";
                   return `
                     <div class="surface-card rounded-3xl p-4 space-y-3">
                       <div class="flex items-start justify-between gap-2">
@@ -1764,7 +1769,10 @@
                         <span class="text-[10px] font-semibold px-2.5 py-1 rounded-full border shrink-0 ${statusStyle}">${escapeHtml(req.status)}</span>
                       </div>
                       <p class="text-xs text-zinc-300 bg-zinc-950/90 rounded-xl px-3 py-2 border border-white/[0.05]">${escapeHtml(req.reason || "بدون سبب")}</p>
-                      ${(req.status === "معلق" && canLead(user)) ? `
+                      ${(req.status === "معلق" && !canDecide(user)) ? `
+                        <p class="text-[10px] text-zinc-500 text-center">🔒 القرار في الطلب ده للقيادة (تيم ليدر / شفت ليدر).</p>
+                      ` : ""}
+                      ${(req.status === "معلق" && canDecide(user)) ? `
                         <div class="space-y-2">
                           <div class="grid grid-cols-2 gap-2">
                             <button type="button" data-review-id="${escapeHtml(req.id)}" data-decision="مقبول" class="review-leave-btn py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-bold text-xs transition">قبول</button>
@@ -1775,7 +1783,7 @@
                           ` : ""}
                         </div>
                       ` : ""}
-                      ${(req.status === "مقبول" && canLead(user)) ? `
+                      ${(req.status === "مقبول" && canDecide(user)) ? `
                         <button type="button" data-cancel-id="${escapeHtml(req.id)}" data-cancel-name="${escapeHtml(req.name)}" data-cancel-date="${escapeHtml(req.date)}" class="cancel-leave-btn w-full py-2 rounded-xl bg-zinc-900 hover:bg-rose-500/10 text-rose-300 border border-rose-500/20 font-semibold text-[11px] transition">🚫 إلغاء الإجازة</button>
                       ` : ""}
                     </div>
