@@ -2068,9 +2068,15 @@
               const bucketKey = state.quickLogType === "absence" ? "absences" : (state.quickLogType === "compliance" ? "compliance" : "defects");
               const list = state.data.redFlags[bucketKey];
               const existing = list.find(x => x.code === targetCode);
-              if (existing) { existing.count += 1; existing.lastDate = dateVal; }
-              else if (emp) list.unshift({ code: emp.code, name: emp.name, pos: emp.pos, count: 2, lastDate: dateVal });
-              showToast(`تم التسجيل + إشعار العامل + إشعار السنة`, "warn");
+              // الغياب بس: نفس العامل في نفس اليوم = تعديل السجل الموجود مش سجل جديد (زي السيرفر)
+              const isRepeatAbsence = state.quickLogType === "absence" && existing && existing.lastDate === dateVal;
+              if (isRepeatAbsence) {
+                showToast(`تم تعديل سجل غياب ${emp ? emp.name : targetCode} يوم ${dateVal} — مفيش سجل جديد`, "success");
+              } else {
+                if (existing) { existing.count += 1; existing.lastDate = dateVal; }
+                else if (emp) list.unshift({ code: emp.code, name: emp.name, pos: emp.pos, count: 2, lastDate: dateVal });
+                showToast(`تم التسجيل + إشعار العامل + إشعار السنة`, "warn");
+              }
             }
             document.getElementById("logNoteInput").value = "";
             state.quickLogDate = null;
