@@ -1867,7 +1867,7 @@
           { id: "compliance", icon: "camera", label: "تصوير" },
           { id: "defect", icon: "wrench", label: "دفكت" }
         ];
-        if (canLead(user)) types.push({ id: "leave", icon: "calendar-check", label: "إجازة" });
+        if (canLead(user) || user.isManager) types.push({ id: "leave", icon: "calendar-check", label: "إجازة" });
         types.push({ id: "message", icon: "send", label: "رسالة" });
 
         const q = state.empSearch.trim().toLowerCase();
